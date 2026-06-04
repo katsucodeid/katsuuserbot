@@ -80,25 +80,26 @@ def _payment_mode_text(mode: str):
     )
 
 
-def _build_payment_mode_buttons(mode: str):
+def _build_payment_mode_buttons(mode: str, include_owner_back: bool = False):
     auto_prefix = "✅ " if mode == PAYMENT_MODE_AUTO else ""
     manual_prefix = "✅ " if mode == PAYMENT_MODE_MANUAL else ""
-    return InlineKeyboardMarkup(
+    keyboard = [
         [
-            [
-                InlineKeyboardButton(
-                    f"{auto_prefix}Otomatis Pakasir",
-                    callback_data=f"payment_mode {PAYMENT_MODE_AUTO}",
-                )
-            ],
-            [
-                InlineKeyboardButton(
-                    f"{manual_prefix}Manual QRIS",
-                    callback_data=f"payment_mode {PAYMENT_MODE_MANUAL}",
-                )
-            ],
-        ]
-    )
+            InlineKeyboardButton(
+                f"{auto_prefix}Otomatis Pakasir",
+                callback_data=f"payment_mode {PAYMENT_MODE_AUTO}",
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                f"{manual_prefix}Manual QRIS",
+                callback_data=f"payment_mode {PAYMENT_MODE_MANUAL}",
+            )
+        ],
+    ]
+    if include_owner_back:
+        keyboard.append([InlineKeyboardButton("⬅️ Kembali ke Menu Owner", callback_data="owner_menu_home")])
+    return InlineKeyboardMarkup(keyboard)
 
 
 def _build_qr_image(qr_data: str, order_id: str):
@@ -577,15 +578,22 @@ async def _(client, callback_query):
         callback_query.from_user.id,
         {"mode": mode},
     )
-    await callback_query.message.edit_text(
-        f"""
+    include_owner_back = any(
+        getattr(button, "callback_data", None) == "owner_menu_home"
+        for row in getattr(callback_query.message.reply_markup, "inline_keyboard", [])
+        for button in row
+    )
+    updated_text = f"""
 <blockquote><b>✅ Mode pembayaran diperbarui</b>
 
 <b>Status sekarang:</b> {label}
 <b>Deskripsi:</b> {description}</blockquote>
-""",
-        reply_markup=_build_payment_mode_buttons(mode),
-    )
+"""
+    updated_markup = _build_payment_mode_buttons(mode, include_owner_back=include_owner_back)
+    if getattr(callback_query.message, "photo", None) or getattr(callback_query.message, "caption", None):
+        await callback_query.message.edit_caption(updated_text, reply_markup=updated_markup)
+    else:
+        await callback_query.message.edit_text(updated_text, reply_markup=updated_markup)
     await callback_query.answer(f"Mode pembayaran: {label}")
 
 

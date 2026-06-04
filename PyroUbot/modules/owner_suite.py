@@ -186,6 +186,76 @@ OWNER_MENU_SECTIONS = {
     },
 }
 
+
+OWNER_FEATURES = {
+    "ownerpanel": {
+        "title": "📊 Owner Panel",
+        "command": "ownerpanel",
+        "description": "Dashboard bisnis dan operasional: jumlah customer, userbot aktif, invoice, expired, dan tim.",
+        "button_based": True,
+    },
+    "paymentmode": {
+        "title": "💳 Mode Bayar",
+        "command": "paymentmode / modebayar",
+        "description": "Atur mode pembayaran userbot antara otomatis Pakasir dan manual QRIS.",
+        "button_based": True,
+    },
+    "customer": {
+        "title": "👥 Customer",
+        "command": "customer [id/username]",
+        "description": "Menampilkan profil customer 360: paket, role, prefix, dan masa aktif.",
+        "button_based": False,
+    },
+    "premium": {
+        "title": "⭐ Premium",
+        "command": "prem / unprem / getprem",
+        "description": "Kelola status premium customer, cabut akses, dan lihat daftar customer premium.",
+        "button_based": False,
+    },
+    "team": {
+        "title": "🧑‍💼 Tim",
+        "command": "seles / unseles / addadmin / unadmin",
+        "description": "Kelola reseller dan admin internal bot.",
+        "button_based": False,
+    },
+    "invoice": {
+        "title": "🧾 Invoice",
+        "command": "invoice [id] premium|ultra [bulan] [nominal]",
+        "description": "Buat invoice manual untuk transaksi offline dan arsip pembayaran owner.",
+        "button_based": False,
+    },
+    "auditlog": {
+        "title": "📜 Audit Log",
+        "command": "auditlog",
+        "description": "Lihat catatan aktivitas penting owner/admin terbaru.",
+        "button_based": True,
+    },
+    "broadcast": {
+        "title": "📣 Broadcast",
+        "command": "obc / gicast / broadcastbot",
+        "description": "Kirim broadcast segmentasi customer atau broadcast via userbot/bot utama.",
+        "button_based": False,
+    },
+    "security": {
+        "title": "🔐 Security",
+        "command": "securitycheck",
+        "description": "Cek konfigurasi sensitif, env wajib, log channel, dan modul berisiko.",
+        "button_based": True,
+    },
+    "system": {
+        "title": "🛠 Sistem",
+        "command": "health / restart / update / logs / eval",
+        "description": "Pantau runtime userbot, update/restart service, ambil log, dan eksekusi tool owner saat diperlukan.",
+        "button_based": False,
+    },
+    "suggestions": {
+        "title": "💡 Saran Fitur",
+        "command": "ownersaran",
+        "description": "Tampilkan rekomendasi fitur lanjutan untuk owner.",
+        "button_based": True,
+    },
+}
+
 OWNER_FEATURE_IDEAS = [
     "Auto-reminder expired H-7/H-3/H-1 ke customer dan owner.",
     "Tombol approve/reject invoice agar status pembayaran rapi.",
@@ -229,23 +299,14 @@ async def _owner_buttons():
 
 
 def _owner_menu_buttons():
-    return InlineKeyboardMarkup(
-        [
-            [
-                InlineKeyboardButton("👥 Customer", callback_data="owner_menu_customer"),
-                InlineKeyboardButton("💳 Billing", callback_data="owner_menu_billing"),
-            ],
-            [
-                InlineKeyboardButton("📣 Broadcast", callback_data="owner_menu_broadcast"),
-                InlineKeyboardButton("🛠 Sistem", callback_data="owner_menu_system"),
-            ],
-            [
-                InlineKeyboardButton("📊 Panel", callback_data="owner_panel"),
-                InlineKeyboardButton("💡 Saran", callback_data="owner_menu_saran"),
-            ],
-            [InlineKeyboardButton("🔐 Security", callback_data="owner_security")],
-        ]
-    )
+    rows = []
+    feature_buttons = [
+        InlineKeyboardButton(data["title"], callback_data=f"owner_feature_{key}")
+        for key, data in OWNER_FEATURES.items()
+    ]
+    for index in range(0, len(feature_buttons), 2):
+        rows.append(feature_buttons[index:index + 2])
+    return InlineKeyboardMarkup(rows)
 
 
 def _owner_back_buttons():
@@ -254,19 +315,46 @@ def _owner_back_buttons():
     )
 
 
+def _append_owner_back(markup):
+    keyboard = []
+    if markup and getattr(markup, "inline_keyboard", None):
+        keyboard = [list(row) for row in markup.inline_keyboard]
+    keyboard.append([InlineKeyboardButton("⬅️ Kembali ke Menu Owner", callback_data="owner_menu_home")])
+    return InlineKeyboardMarkup(keyboard)
+
+
+async def _edit_owner_message(callback_query, text, reply_markup=None):
+    message = callback_query.message
+    if getattr(message, "photo", None) or getattr(message, "caption", None):
+        try:
+            return await message.edit_caption(
+                caption=text,
+                reply_markup=reply_markup,
+            )
+        except Exception:
+            pass
+    return await callback_query.edit_message_text(
+        text,
+        reply_markup=reply_markup,
+        disable_web_page_preview=True,
+    )
+
+
 def _render_owner_menu(prefix="."):
     return f"""
-<blockquote><b>👑 MENU KHUSUS OWNER</b>
+<blockquote><b>👑 OWNER COMMAND</b>
 
-Pilih kategori tombol di bawah untuk melihat perintah owner.
+Pilih tombol judul fitur khusus owner di bawah ini.
+• Fitur berbasis tombol akan dibuka lengkap dengan tombol aksinya.
+• Fitur berbasis perintah akan menampilkan keterangan dan format perintah.
 
 <b>Shortcut utama</b>
 {_command_line(prefix, "ownerpanel", "Dashboard bisnis dan operasional.")}
+{_command_line(prefix, "modebayar", "Atur pembayaran otomatis/manual.")}
 {_command_line(prefix, "securitycheck", "Cek konfigurasi sensitif.")}
 {_command_line(prefix, "auditlog", "Audit aktivitas owner/admin.")}
-{_command_line(prefix, "ownersaran", "Rekomendasi fitur owner berikutnya.")}
 
-<i>Catatan: sebagian perintah premium/reseller hanya tersedia lewat userbot owner.</i></blockquote>
+<i>Menu ini hanya muncul untuk owner dari pesan /start.</i></blockquote>
 """
 
 
@@ -371,21 +459,21 @@ async def _(client, message):
 async def _(client, callback_query):
     if callback_query.from_user.id != OWNER_ID:
         return await callback_query.answer("Owner only", True)
-    await callback_query.edit_message_text(await _render_security_check(), reply_markup=_owner_back_buttons())
+    await _edit_owner_message(callback_query, await _render_security_check(), reply_markup=_owner_back_buttons())
 
 
 @PY.CALLBACK("owner_panel")
 async def _(client, callback_query):
     if callback_query.from_user.id != OWNER_ID:
         return await callback_query.answer("Owner only", True)
-    await callback_query.edit_message_text(await _render_owner_panel(), reply_markup=await _owner_buttons())
+    await _edit_owner_message(callback_query, await _render_owner_panel(), reply_markup=await _owner_buttons())
 
 
 @PY.CALLBACK("owner_menu_home")
 async def _(client, callback_query):
     if callback_query.from_user.id != OWNER_ID:
         return await callback_query.answer("Owner only", True)
-    await callback_query.edit_message_text(_render_owner_menu(), reply_markup=_owner_menu_buttons())
+    await _edit_owner_message(callback_query, _render_owner_menu(), reply_markup=_owner_menu_buttons())
 
 
 @PY.CALLBACK("owner_menu_(customer|billing|broadcast|system)")
@@ -393,14 +481,89 @@ async def _(client, callback_query):
     if callback_query.from_user.id != OWNER_ID:
         return await callback_query.answer("Owner only", True)
     section = callback_query.data.rsplit("_", 1)[-1]
-    await callback_query.edit_message_text(_render_owner_section(section), reply_markup=_owner_back_buttons())
+    await _edit_owner_message(callback_query, _render_owner_section(section), reply_markup=_owner_back_buttons())
 
 
 @PY.CALLBACK("owner_menu_saran")
 async def _(client, callback_query):
     if callback_query.from_user.id != OWNER_ID:
         return await callback_query.answer("Owner only", True)
-    await callback_query.edit_message_text(_render_owner_suggestions(), reply_markup=_owner_back_buttons())
+    await _edit_owner_message(callback_query, _render_owner_suggestions(), reply_markup=_owner_back_buttons())
+
+
+@PY.CALLBACK("owner_feature_(.*?)")
+async def _(client, callback_query):
+    if callback_query.from_user.id != OWNER_ID:
+        return await callback_query.answer("Owner only", True)
+
+    feature_key = callback_query.data.split("owner_feature_", 1)[-1]
+    feature = OWNER_FEATURES.get(feature_key)
+    if not feature:
+        return await callback_query.answer("Fitur owner tidak ditemukan.", True)
+
+    if feature_key == "ownerpanel":
+        return await _edit_owner_message(
+            callback_query,
+            await _render_owner_panel(),
+            reply_markup=_append_owner_back(await _owner_buttons()),
+        )
+
+    if feature_key == "paymentmode":
+        from PyroUbot.modules.payment import (
+            _build_payment_mode_buttons,
+            _get_payment_mode,
+            _payment_mode_text,
+        )
+
+        mode = await _get_payment_mode()
+        label, description = _payment_mode_text(mode)
+        return await _edit_owner_message(
+            callback_query,
+            f"""
+<blockquote><b>⚙️ Mode Pembayaran Userbot</b>
+
+<b>Status saat ini:</b> {label}
+<b>Deskripsi:</b> {description}
+
+<b>Pilih tombol di bawah untuk mengaktifkan pembayaran otomatis Pakasir atau manual QRIS.</b></blockquote>
+""",
+            reply_markup=_build_payment_mode_buttons(mode, include_owner_back=True),
+        )
+
+    if feature_key == "auditlog":
+        return await _edit_owner_message(
+            callback_query,
+            await _render_audit(),
+            reply_markup=_owner_back_buttons(),
+        )
+
+    if feature_key == "security":
+        return await _edit_owner_message(
+            callback_query,
+            await _render_security_check(),
+            reply_markup=_owner_back_buttons(),
+        )
+
+    if feature_key == "suggestions":
+        return await _edit_owner_message(
+            callback_query,
+            _render_owner_suggestions(),
+            reply_markup=_owner_back_buttons(),
+        )
+
+    prefixes = await ubot.get_prefix(callback_query.from_user.id)
+    prefix = prefixes[0] if prefixes else "."
+    text = f"""
+<blockquote><b>{feature['title']}</b>
+
+<b>Perintah:</b> <code>{prefix}{feature['command']}</code>
+<b>Tipe:</b> {'Berbasis tombol' if feature['button_based'] else 'Berbasis perintah'}
+
+{feature['description']}
+
+<i>Jalankan perintah di userbot/bot owner sesuai format di atas.</i></blockquote>
+"""
+    await _edit_owner_message(callback_query, text, reply_markup=_owner_back_buttons())
 
 
 async def _render_audit(limit=10):

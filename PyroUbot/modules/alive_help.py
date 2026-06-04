@@ -38,9 +38,15 @@ OWNER_ONLY_HELP_MODULES = {
     "eval",
     "ᴅʙ_ᴄᴏɴᴛʀᴏʟ",
     "ʙʀᴏᴀᴅᴄᴀsᴛ_ʙᴏᴛ",
+    "ʙʀᴏᴀᴅᴄᴀꜱᴛ",
     "topcmd",
     "updater",
     "quick_panel_admin",
+    "add_ubot",
+    "qris_boysz",
+    "ᴏɴɢɴᴇʀ",
+    "freekingz",
+    "ɢʟᴏʙᴀʟ",
 }
 
 
