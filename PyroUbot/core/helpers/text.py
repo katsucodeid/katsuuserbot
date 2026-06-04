@@ -1,0 +1,97 @@
+from html import escape
+
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+from PyroUbot import OWNER_ID, bot, ubot, get_expired_date
+from PyroUbot.core.helpers.i18n import translate_text
+
+_OWNER_LINK_CACHE = None
+
+
+async def get_owner_link():
+    global _OWNER_LINK_CACHE
+    if _OWNER_LINK_CACHE:
+        return _OWNER_LINK_CACHE
+
+    display_name = f"Owner {OWNER_ID}"
+    try:
+        owner = await bot.get_users(OWNER_ID)
+        display_name = f"@{owner.username}" if owner.username else owner.first_name or str(OWNER_ID)
+    except Exception:
+        pass
+
+    _OWNER_LINK_CACHE = f'<a href=tg://openmessage?user_id={OWNER_ID}>{escape(display_name)}</a>'
+    return _OWNER_LINK_CACHE
+
+
+class MSG:     
+    def EXP_MSG_UBOT(X):
+        return f"""
+<blockquote><b>❏ ᴘᴇᴍʙᴇʀɪᴛᴀʜᴜᴀɴ</b>
+<b>├ ᴀᴋᴜɴ:</b> <a href=tg://user?id={X.me.id}>{X.me.first_name} {X.me.last_name or ''}</a>
+<b>├ ɪᴅ:</b> <code>{X.me.id}</code>
+<b>╰ ᴍᴀsᴀ ᴀᴋᴛɪꜰ ᴛᴇʟᴀʜ ʜᴀʙɪs</b></blockquote>
+"""
+
+    async def START(message):
+        owner_link = await get_owner_link()
+        language = await ubot.get_language(message.from_user.id, scope="user")
+        mention = f"<a href=tg://user?id={message.from_user.id}>{escape(message.from_user.first_name or '')} {escape(message.from_user.last_name or '')}</a>"
+        return f"""
+<blockquote><b>{translate_text(language, 'start_title', mention=mention)}</b>
+
+<b>📚💎 {translate_text(language, 'start_intro', bot_username=bot.me.username)}</b>
+
+<b>{translate_text(language, 'start_benefits_title')}</b>
+• {translate_text(language, 'start_benefit_1')}
+• {translate_text(language, 'start_benefit_2')}
+• {translate_text(language, 'start_benefit_3')}
+
+<b>{translate_text(language, 'start_features_title')}</b>
+• {translate_text(language, 'start_feature_1')}
+• {translate_text(language, 'start_feature_2')}
+• {translate_text(language, 'start_feature_3')}
+
+<b>{translate_text(language, 'start_packages_title')}</b>
+• <b>{translate_text(language, 'start_premium')}</b>
+• <b>{translate_text(language, 'start_ultra')}</b>
+
+🚀 {translate_text(language, 'start_developer', owner_link=owner_link)}
+
+{translate_text(language, 'start_total_userbot', total=len(ubot._ubot))}
+{translate_text(language, 'start_owner', owner_link=owner_link)}
+
+<u>{translate_text(language, 'start_instruction')}</u></blockquote>
+"""
+
+    async def TEXT_PAYMENT(harga, total, bulan):
+        owner_link = await get_owner_link()
+        return f"""
+<blockquote><b>💬 sɪʟᴀʜᴋᴀɴ ᴍᴇʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴛᴇʀʟᴇʙɪʜ ᴅᴀʜᴜʟᴜ</b>
+
+<b>🎟️ ʜᴀʀɢᴀ ᴘᴇʀʙᴜʟᴀɴ: {harga}.000</b>
+
+<b>💳 ᴍᴏᴛᴏᴅᴇ ᴘᴇᴍʙᴀʏᴀʀᴀɴ:</b>
+ <b>├ QRIS :<a href=https://novus.web.id/support>Lihat Disini</a></b>
+ <b>├ GOPAY: <code> 081398871823 </code> </b>
+ <b>└ DANA: <code> 081398871823 </code> </b>
+ 
+<b>🔖 ᴛᴏᴛᴀʟ ʜᴀʀɢᴀ: ʀᴘ {total}.000</b>
+<b>🗓️ ᴛᴏᴛᴀʟ ʙᴜʟᴀɴ: {bulan}</b> 
+
+OWNER BOT : {owner_link}
+
+<b>🛍 ᴋʟɪᴋ ᴛᴏᴍʙᴏʟ ᴋᴏɴꜰɪʀᴍᴀsɪ ᴜɴᴛᴜᴋ ᴋɪʀɪᴍ ʙᴜᴋᴛɪ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴀɴᴅᴀ</b></blockquote>
+"""
+
+    async def UBOT(count):
+        return f"""
+<blockquote><b>╭〢 ᴛʜʀᴇᴇʙᴏᴛ ᴋᴇ </b> <code>{int(count) + 1}/{len(ubot._ubot)}</code>
+<b> ├〢 ᴀᴄᴄᴏᴜɴᴛ </b> <a href=tg://user?id={ubot._ubot[int(count)].me.id}>{ubot._ubot[int(count)].me.first_name} {ubot._ubot[int(count)].me.last_name or ''}</a> 
+<b> ╰〢ᴜsᴇʀ ɪᴅ </b> <code>{ubot._ubot[int(count)].me.id}</code></blockquote>
+"""
+
+    async def POLICY():
+        owner_link = await get_owner_link()
+        return f""" <blockquote><b>ᴊɪᴋᴀ ᴀᴅᴀ ᴋᴇɴᴅᴀʟᴀ sɪʟᴀʜᴋᴀɴ ʜᴜʙᴜɴɢɪ  {owner_link}</b></blockquote>
+"""
