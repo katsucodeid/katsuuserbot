@@ -249,7 +249,7 @@ async def _(client, callback_query):
     else:
         buttons = [
             [InlineKeyboardButton("⦪ ʟᴀɴᴊᴜᴛᴋᴀɴ ⦫", callback_data="add_ubot")],
-            [InlineKeyboardButton("🚀 ᴛɪɴɢᴋᴀᴛᴋᴀɴ ᴋᴇ ᴜᴛʀᴀ ᴘʀᴇᴍɪᴜᴍ", callback_data="buy_ultra")],
+            [InlineKeyboardButton("🚀 ᴛɪɴɢᴋᴀᴛᴋᴀɴ ᴋᴇ ᴜᴛʀᴀ ᴘʀᴇᴍɪᴜᴍ", callback_data="upgrade_ultra")],
         ]
         return await callback_query.edit_message_text(
             """
@@ -275,15 +275,18 @@ async def _(client, callback_query):
     )
 
 
-@PY.CALLBACK("buy_ultra")
+@PY.CALLBACK("^(buy_ultra|upgrade_ultra)")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    is_upgrade = callback_query.data.startswith("upgrade_ultra")
     bulan = 1
-    harga = 25
-    buttons = BTN.PLUS_MINUS(bulan, user_id, callback_prefix="ultra_")
+    harga = 5 if is_upgrade else 25
+    prefix = "upgrade_" if is_upgrade else "ultra_"
+    label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
+    buttons = BTN.PLUS_MINUS(bulan, user_id, callback_prefix=prefix)
     return await callback_query.edit_message_text(
         await MSG.TEXT_PAYMENT(harga, harga * bulan, bulan)
-        + "\n\n<b>🚀 Paket Ultra Premium aktif: gunakan tombol -1 / +1 untuk atur jumlah bulan secara otomatis.</b>",
+        + f"\n\n<b>{label} aktif: gunakan tombol -1 / +1 untuk atur jumlah bulan secara otomatis.</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )

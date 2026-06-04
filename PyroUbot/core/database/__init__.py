@@ -11,3 +11,4 @@ from PyroUbot.core.database.pref import *
 from PyroUbot.core.database.variabel import *
 from PyroUbot.core.database.antigcast import *
 from PyroUbot.core.database.owner_tools import *
+from PyroUbot.core.database.pakasir import *

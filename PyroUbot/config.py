@@ -38,6 +38,14 @@ MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 
 LOGS_MAKER_UBOT = _get_int_env("LOGS_MAKER_UBOT")
 
+PAKASIR_SLUG = os.getenv("PAKASIR_SLUG", "novus")
+
+PAKASIR_API_KEY = os.getenv("PAKASIR_API_KEY", "WwuHi3ochJuV9FWpQgDCLz3ap7xf315m")
+
+PAKASIR_PAYMENT_METHOD = os.getenv("PAKASIR_PAYMENT_METHOD", "qris")
+
+PAKASIR_POLL_INTERVAL = _get_int_env("PAKASIR_POLL_INTERVAL", 30)
+
 REQUIRED_ENV_VARS = ("API_ID", "API_HASH", "BOT_TOKEN", "OWNER_ID", "MONGO_URL")
 
 

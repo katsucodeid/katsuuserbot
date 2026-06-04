@@ -181,7 +181,7 @@ class BTN:
                     callback_data=f"{callback_prefix}tambah {query}",
                 ),
             ],
-            [InlineKeyboardButton("⦪ ᴋᴏɴꜰɪʀᴍᴀsɪ ⦫", callback_data="confirm")],
+            [InlineKeyboardButton("⦪ ᴋᴏɴꜰɪʀᴍᴀsɪ ⦫", callback_data=f"{callback_prefix}confirm")],
             [InlineKeyboardButton("⦪ ʙᴀᴛᴀʟᴋᴀɴ ⦫", callback_data=f"home {user_id}")],
         ]
         return button
@@ -233,7 +233,7 @@ class BTN:
                     callback_data=f"{callback_prefix}tambah {query}",
                 ),
             ],
-            [InlineKeyboardButton("⦪ ᴋᴏɴꜰɪʀᴍᴀsɪ ⦫", callback_data="confirm")],
+            [InlineKeyboardButton("⦪ ᴋᴏɴꜰɪʀᴍᴀsɪ ⦫", callback_data=f"{callback_prefix}confirm")],
             [InlineKeyboardButton("⦪ ʙᴀᴛᴀʟᴋᴀɴ ⦫", callback_data=f"home {user_id}")],
         ]
         return button
