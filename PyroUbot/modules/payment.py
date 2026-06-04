@@ -1,9 +1,11 @@
 import asyncio
 import secrets
+from io import BytesIO
 from datetime import datetime
 from urllib.parse import urlencode
 
 from aiohttp import ClientSession
+import qrcode
 from dateutil.relativedelta import relativedelta
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from pytz import timezone as pytz_timezone
@@ -22,6 +24,10 @@ PAYMENT_MONTH = {}
 PAKASIR_CHECKER_TASK = None
 
 PAKASIR_BASE_URL = "https://app.pakasir.com"
+MANUAL_QRIS_IMAGE = "https://files.catbox.moe/ww1z9z.jpg"
+PAYMENT_MODE_VAR = "PAYMENT_MODE"
+PAYMENT_MODE_AUTO = "auto"
+PAYMENT_MODE_MANUAL = "manual"
 PACKAGE_PRICE = {
     "premium": 20000,
     "ultra": 25000,
@@ -51,6 +57,60 @@ async def _edit_payment_message(callback_query, text):
 
 def _is_pakasir_ready():
     return bool(PAKASIR_SLUG and PAKASIR_API_KEY)
+
+
+async def _get_payment_mode():
+    mode = await get_vars(bot.me.id, PAYMENT_MODE_VAR)
+    return PAYMENT_MODE_MANUAL if mode == PAYMENT_MODE_MANUAL else PAYMENT_MODE_AUTO
+
+
+async def _is_auto_payment_enabled():
+    return await _get_payment_mode() == PAYMENT_MODE_AUTO
+
+
+def _payment_mode_text(mode: str):
+    if mode == PAYMENT_MODE_MANUAL:
+        return (
+            "Manual QRIS",
+            "Pembayaran manual aktif. User wajib scan QRIS manual dan mengirim bukti transaksi ke owner.",
+        )
+    return (
+        "Otomatis Pakasir",
+        "Pembayaran otomatis aktif. User scan QR Pakasir, lalu status aktif otomatis tanpa kirim bukti transaksi.",
+    )
+
+
+def _build_payment_mode_buttons(mode: str):
+    auto_prefix = "✅ " if mode == PAYMENT_MODE_AUTO else ""
+    manual_prefix = "✅ " if mode == PAYMENT_MODE_MANUAL else ""
+    return InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton(
+                    f"{auto_prefix}Otomatis Pakasir",
+                    callback_data=f"payment_mode {PAYMENT_MODE_AUTO}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    f"{manual_prefix}Manual QRIS",
+                    callback_data=f"payment_mode {PAYMENT_MODE_MANUAL}",
+                )
+            ],
+        ]
+    )
+
+
+def _build_qr_image(qr_data: str, order_id: str):
+    qr = qrcode.QRCode(version=1, box_size=10, border=4)
+    qr.add_data(qr_data)
+    qr.make(fit=True)
+    image = qr.make_image(fill_color="black", back_color="white")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    buffer.name = f"pakasir_{order_id}.png"
+    buffer.seek(0)
+    return buffer
 
 
 def _build_payment_url(order_id: str, amount: int):
@@ -273,17 +333,13 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     await _ensure_pakasir_checker(client)
 
     buttons = [
-        [InlineKeyboardButton("💳 Bayar via Pakasir", url=payment_url)],
         [InlineKeyboardButton("✅ Cek Pembayaran", callback_data=f"pakasir_check {order_id}")],
         [InlineKeyboardButton("❌ Batal", callback_data=f"pakasir_cancel {order_id}")],
     ]
-    payment_code = ""
-    if payment_number:
-        payment_code = f"\n<b>Payment Number/QR String:</b> <code>{payment_number}</code>"
+    if not payment_number:
+        buttons.insert(0, [InlineKeyboardButton("💳 Bayar via Pakasir", url=payment_url)])
 
-    await bot.send_message(
-        user_id,
-        f"""
+    caption = f"""
 <blockquote><b>🧾 Invoice Pakasir otomatis</b>
 
 <b>Order ID:</b> <code>{order_id}</code>
@@ -291,14 +347,45 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
 <b>Durasi:</b> {months} bulan
 <b>Nominal Produk:</b> Rp{amount:,}
 <b>Total Bayar:</b> Rp{total_payment:,}
-<b>Expired Payment:</b> {expired_at or '-'}{payment_code}
+<b>Expired Payment:</b> {expired_at or '-'}
 
-<b>Klik tombol Bayar via Pakasir. Setelah pembayaran sukses, status Premium/Ultra akan aktif otomatis dan tombol buat userbot akan muncul.</b></blockquote>
-""".replace(",", "."),
-        reply_markup=InlineKeyboardMarkup(buttons),
-        disable_web_page_preview=True,
-    )
+<b>Scan QR Pakasir di atas untuk membayar. Setelah membayar, tekan tombol Cek Pembayaran agar status Premium/Ultra aktif otomatis dan tombol buat userbot muncul.</b></blockquote>
+""".replace(",", ".")
+
+    if payment_number:
+        qr_image = _build_qr_image(payment_number, order_id)
+        await bot.send_photo(
+            user_id,
+            photo=qr_image,
+            caption=caption,
+            reply_markup=InlineKeyboardMarkup(buttons),
+        )
+    else:
+        await bot.send_message(
+            user_id,
+            caption + "\n<b>QR Pakasir belum tersedia dari API. Silakan gunakan tombol Bayar via Pakasir.</b>",
+            reply_markup=InlineKeyboardMarkup(buttons),
+            disable_web_page_preview=True,
+        )
     return order
+
+
+async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
+    tier = _normalise_tier(tier)
+    amount = _amount_for(tier, months)
+    if user_id not in CONFIRM_PAYMENT:
+        CONFIRM_PAYMENT.append(user_id)
+
+    caption = f"""
+<blockquote><b>🧾 Invoice pembayaran manual</b>
+
+<b>Paket:</b> {PACKAGE_LABEL[tier]}
+<b>Durasi:</b> {months} bulan
+<b>Total Bayar:</b> Rp{amount:,}
+
+<b>Scan QRIS di atas untuk membayar, lalu kirim foto/screenshot bukti transaksi di chat ini. Bukti pembayaran akan diteruskan ke owner untuk dicek manual.</b></blockquote>
+""".replace(",", ".")
+    await bot.send_photo(user_id, photo=MANUAL_QRIS_IMAGE, caption=caption)
 
 
 @PY.CALLBACK("^(confirm|ultra_confirm|upgrade_confirm)")
@@ -308,13 +395,18 @@ async def _(client, callback_query):
         PAYMENT_TIER[user_id] = "ultra"
     elif callback_query.data.startswith("upgrade_"):
         PAYMENT_TIER[user_id] = "upgrade"
-    if not _is_pakasir_ready():
-        return await callback_query.answer("Konfigurasi Pakasir belum lengkap.", show_alert=True)
-
     tier = _normalise_tier(PAYMENT_TIER.get(user_id, "premium"))
     months = int(PAYMENT_MONTH.get(user_id, 1))
+
+    if await _is_auto_payment_enabled():
+        if not _is_pakasir_ready():
+            return await callback_query.answer("Konfigurasi Pakasir belum lengkap.", show_alert=True)
+        await callback_query.message.delete()
+        await _send_pakasir_invoice(client, user_id, tier, months)
+        return
+
     await callback_query.message.delete()
-    await _send_pakasir_invoice(client, user_id, tier, months)
+    await _send_manual_payment_invoice(user_id, tier, months)
 
 
 @PY.CALLBACK("^(kurang|tambah)")
@@ -334,9 +426,11 @@ async def _(client, callback_query):
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
     total_harga = PACKAGE_PRICE["premium"] * bulan // 1000
     buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id)
+    mode = await _get_payment_mode()
+    _, mode_description = _payment_mode_text(mode)
     await callback_query.message.edit_text(
         await MSG.TEXT_PAYMENT(20, total_harga, bulan)
-        + "\n\n<b>✅ Pembayaran akan dibuat otomatis lewat Pakasir saat tombol konfirmasi ditekan.</b>",
+        + f"\n\n<b>✅ {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -367,9 +461,11 @@ async def _(client, callback_query):
         callback_prefix="upgrade_" if is_upgrade else "ultra_",
     )
     label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
+    mode = await _get_payment_mode()
+    _, mode_description = _payment_mode_text(mode)
     await callback_query.message.edit_text(
         await MSG.TEXT_PAYMENT(harga, total_harga, bulan)
-        + f"\n\n<b>{label} aktif. Pembayaran akan dibuat otomatis lewat Pakasir saat tombol konfirmasi ditekan.</b>",
+        + f"\n\n<b>{label} aktif. {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -411,7 +507,6 @@ async def _(client, callback_query):
 @PY.BOT("buy|beli|upgradeultra")
 @PY.PRIVATE
 async def _(client, message):
-    await _ensure_pakasir_checker(client)
     args = message.text.split()
     if len(args) < 2:
         return await message.reply_text(
@@ -437,7 +532,104 @@ async def _(client, message):
 
     PAYMENT_TIER[message.from_user.id] = tier
     PAYMENT_MONTH[message.from_user.id] = months
-    await _send_pakasir_invoice(client, message.from_user.id, tier, months)
+    if await _is_auto_payment_enabled():
+        if not _is_pakasir_ready():
+            return await message.reply_text("Konfigurasi Pakasir belum lengkap.")
+        await _ensure_pakasir_checker(client)
+        await _send_pakasir_invoice(client, message.from_user.id, tier, months)
+    else:
+        await _send_manual_payment_invoice(message.from_user.id, tier, months)
+
+
+@PY.BOT("paymentmode|modebayar")
+@PY.OWNER
+async def _(client, message):
+    mode = await _get_payment_mode()
+    label, description = _payment_mode_text(mode)
+    await message.reply_text(
+        f"""
+<blockquote><b>⚙️ Mode Pembayaran Userbot</b>
+
+<b>Status saat ini:</b> {label}
+<b>Deskripsi:</b> {description}
+
+<b>Pilih tombol di bawah untuk mengaktifkan/menonaktifkan pembayaran otomatis atau manual.</b></blockquote>
+""",
+        reply_markup=_build_payment_mode_buttons(mode),
+    )
+
+
+@PY.CALLBACK("^payment_mode")
+async def _(client, callback_query):
+    if callback_query.from_user.id != OWNER_ID:
+        return await callback_query.answer("Hanya owner yang dapat mengubah mode pembayaran.", show_alert=True)
+
+    data = callback_query.data.split(maxsplit=1)
+    if len(data) < 2 or data[1] not in {PAYMENT_MODE_AUTO, PAYMENT_MODE_MANUAL}:
+        return await callback_query.answer("Mode pembayaran tidak valid.", show_alert=True)
+
+    mode = data[1]
+    await set_vars(bot.me.id, PAYMENT_MODE_VAR, mode)
+    label, description = _payment_mode_text(mode)
+    await add_owner_audit(
+        callback_query.from_user.id,
+        "payment_mode_changed",
+        callback_query.from_user.id,
+        {"mode": mode},
+    )
+    await callback_query.message.edit_text(
+        f"""
+<blockquote><b>✅ Mode pembayaran diperbarui</b>
+
+<b>Status sekarang:</b> {label}
+<b>Deskripsi:</b> {description}</blockquote>
+""",
+        reply_markup=_build_payment_mode_buttons(mode),
+    )
+    await callback_query.answer(f"Mode pembayaran: {label}")
+
+
+@bot.on_message(filters.private & (filters.photo | filters.document), group=0)
+async def _(client, message):
+    user_id = message.from_user.id if message.from_user else 0
+    if user_id not in CONFIRM_PAYMENT:
+        return
+
+    mode = await _get_payment_mode()
+    if mode != PAYMENT_MODE_MANUAL:
+        CONFIRM_PAYMENT.remove(user_id)
+        return
+
+    tier = _normalise_tier(PAYMENT_TIER.get(user_id, "premium"))
+    months = int(PAYMENT_MONTH.get(user_id, 1))
+    amount = _amount_for(tier, months)
+    payment_tier = "ultra" if tier in {"ultra", "upgrade"} else "premium"
+    user_name = f"{message.from_user.first_name or ''} {message.from_user.last_name or ''}".strip()
+    caption = f"""
+<blockquote><b>📥 Bukti pembayaran manual masuk</b>
+
+<b>User:</b> <a href=tg://user?id={user_id}>{user_name or user_id}</a>
+<b>User ID:</b> <code>{user_id}</code>
+<b>Paket:</b> {PACKAGE_LABEL[tier]}
+<b>Durasi:</b> {months} bulan
+<b>Nominal:</b> Rp{amount:,}
+
+<b>Pilih durasi pada tombol untuk menyetujui, atau tolak pembayaran.</b></blockquote>
+""".replace(",", ".")
+    buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier)
+
+    try:
+        if message.photo:
+            await bot.send_photo(OWNER_ID, message.photo.file_id, caption=caption, reply_markup=buttons)
+        else:
+            await bot.send_document(OWNER_ID, message.document.file_id, caption=caption, reply_markup=buttons)
+    except Exception as error:
+        return await message.reply_text(f"❌ Gagal mengirim bukti ke owner: <code>{error}</code>")
+
+    CONFIRM_PAYMENT.remove(user_id)
+    await message.reply_text(
+        "✅ Bukti pembayaran sudah dikirim ke owner. Mohon tunggu konfirmasi manual."
+    )
 
 
 @PY.BOT("pakasirpending")
@@ -503,6 +695,9 @@ async def _(client, callback_query):
             return await callback_query.answer("Data bulan tidak valid.", show_alert=True)
 
         is_ultra = action == "success_ultra"
+        selected_tier = _normalise_tier(PAYMENT_TIER.get(get_user.id, "ultra" if is_ultra else "premium"))
+        invoice_tier = "ultra" if selected_tier in {"ultra", "upgrade"} else "premium"
+        invoice_amount = _amount_for(selected_tier, months)
         buttons = [[InlineKeyboardButton("🔥 ʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ 🔥", callback_data="buat_ubot")]]
         try:
             if is_ultra:
@@ -534,9 +729,9 @@ async def _(client, callback_query):
             await remove_from_vars(client.me.id, "PREM_USERS", get_user.id)
             invoice_id = await create_owner_invoice(
                 get_user.id,
-                "ultra",
+                invoice_tier,
                 months,
-                PACKAGE_PRICE["ultra"] * months,
+                invoice_amount,
                 callback_query.from_user.id,
                 status="paid",
             )
@@ -544,7 +739,7 @@ async def _(client, callback_query):
                 callback_query.from_user.id,
                 "payment_approved",
                 get_user.id,
-                {"tier": "ultra", "months": months, "invoice_id": invoice_id},
+                {"tier": selected_tier, "months": months, "invoice_id": invoice_id},
             )
             PAYMENT_TIER.pop(get_user.id, None)
             PAYMENT_MONTH.pop(get_user.id, None)
@@ -557,9 +752,9 @@ async def _(client, callback_query):
         await remove_from_vars(client.me.id, "ULTRA_PREM", get_user.id)
         invoice_id = await create_owner_invoice(
             get_user.id,
-            "premium",
+            invoice_tier,
             months,
-            PACKAGE_PRICE["premium"] * months,
+            invoice_amount,
             callback_query.from_user.id,
             status="paid",
         )
@@ -567,7 +762,7 @@ async def _(client, callback_query):
             callback_query.from_user.id,
             "payment_approved",
             get_user.id,
-            {"tier": "premium", "months": months, "invoice_id": invoice_id},
+            {"tier": selected_tier, "months": months, "invoice_id": invoice_id},
         )
         PAYMENT_TIER.pop(get_user.id, None)
         PAYMENT_MONTH.pop(get_user.id, None)
