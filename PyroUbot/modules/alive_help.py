@@ -31,6 +31,26 @@ __HELP__ = """
 </blockquote>
 """
 
+OWNER_ONLY_HELP_MODULES = {
+    "owner_bot",
+    "owner_suite",
+    "owner_gicast",
+    "eval",
+    "ᴅʙ_ᴄᴏɴᴛʀᴏʟ",
+    "ʙʀᴏᴀᴅᴄᴀsᴛ_ʙᴏᴛ",
+    "topcmd",
+    "updater",
+    "quick_panel_admin",
+}
+
+
+def visible_help_commands():
+    return {
+        module_name: module
+        for module_name, module in HELP_COMMANDS.items()
+        if module_name not in OWNER_ONLY_HELP_MODULES
+    }
+
 @PY.UBOT("alive")
 @PY.TOP_CMD
 async def _(client, message):
@@ -147,7 +167,7 @@ def build_help_text(user, language, prefixes):
     return (
         f"<blockquote><b>✮ {translate_text(language, 'help_menu_title')} "
         f"<a href=tg://user?id={user.id}>{full_name}</a>\n"
-        f" • {translate_text(language, 'plugins')}: {len(HELP_COMMANDS)}\n"
+        f" • {translate_text(language, 'plugins')}: {len(visible_help_commands())}\n"
         f" • {translate_text(language, 'prefix')}: {' '.join(prefixes)}\n"
         f" • {translate_text(language, 'powered_by')} @NovusSociety</b></blockquote>"
     )
@@ -160,7 +180,7 @@ async def send_help_menu(message, user_id=None):
     text = build_help_text(message.from_user, language, prefixes)
     return await message.reply(
         text,
-        reply_markup=InlineKeyboardMarkup(paginate_modules(0, HELP_COMMANDS, "help")),
+        reply_markup=InlineKeyboardMarkup(paginate_modules(0, visible_help_commands(), "help")),
         disable_web_page_preview=True,
     )
 
@@ -203,7 +223,7 @@ async def user_help_inline(client, inline_query):
     msg = build_help_text(inline_query.from_user, language, SH)
     results = [InlineQueryResultArticle(
         title=translate_text(language, "help_menu_title"),
-        reply_markup=InlineKeyboardMarkup(paginate_modules(0, HELP_COMMANDS, "help")),
+        reply_markup=InlineKeyboardMarkup(paginate_modules(0, visible_help_commands(), "help")),
         input_message_content=InputTextMessageContent(msg),
     )]
     await client.answer_inline_query(inline_query.id, cache_time=60, results=results)
@@ -269,19 +289,19 @@ async def help_callback(client, callback_query):
         curr_page = int(prev_match.group(1))
         await callback_query.edit_message_text(
             top_text,
-            reply_markup=InlineKeyboardMarkup(paginate_modules(curr_page - 1, HELP_COMMANDS, "help")),
+            reply_markup=InlineKeyboardMarkup(paginate_modules(curr_page - 1, visible_help_commands(), "help")),
             disable_web_page_preview=True,
         )
     elif next_match:
         next_page = int(next_match.group(1))
         await callback_query.edit_message_text(
             text=top_text,
-            reply_markup=InlineKeyboardMarkup(paginate_modules(next_page + 1, HELP_COMMANDS, "help")),
+            reply_markup=InlineKeyboardMarkup(paginate_modules(next_page + 1, visible_help_commands(), "help")),
             disable_web_page_preview=True,
         )
     elif back_match:
         await callback_query.edit_message_text(
             text=top_text,
-            reply_markup=InlineKeyboardMarkup(paginate_modules(0, HELP_COMMANDS, "help")),
+            reply_markup=InlineKeyboardMarkup(paginate_modules(0, visible_help_commands(), "help")),
             disable_web_page_preview=True,
         )

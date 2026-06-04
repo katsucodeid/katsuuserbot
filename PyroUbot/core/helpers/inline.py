@@ -157,6 +157,7 @@ class BTN:
             ]
         else:
             button = [
+                [InlineKeyboardButton("Owner Command", callback_data="owner_menu_home")],
                 [InlineKeyboardButton(translate_text(language, "create_userbot"), callback_data="bahan")],
                 [InlineKeyboardButton(translate_text(language, "change_language"), callback_data="change_language")],
                 [
