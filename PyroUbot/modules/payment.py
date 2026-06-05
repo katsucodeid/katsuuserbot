@@ -1,5 +1,6 @@
 import asyncio
 import secrets
+import json
 from io import BytesIO
 from datetime import datetime
 from urllib.parse import urlencode
@@ -21,6 +22,7 @@ from PyroUbot.config import (
 CONFIRM_PAYMENT = []
 PAYMENT_TIER = {}
 PAYMENT_MONTH = {}
+PAYMENT_PROMO = {}
 PAKASIR_CHECKER_TASK = None
 
 PAKASIR_BASE_URL = "https://app.pakasir.com"
@@ -28,8 +30,11 @@ MANUAL_QRIS_IMAGE = "https://files.catbox.moe/ww1z9z.jpg"
 PAYMENT_MODE_VAR = "PAYMENT_MODE"
 PAYMENT_MODE_AUTO = "auto"
 PAYMENT_MODE_MANUAL = "manual"
+AUTO_DISCOUNT_VAR = "PAYMENT_AUTO_DISCOUNT"
+PROMO_CODES_VAR = "PAYMENT_PROMO_CODES"
+DEFAULT_AUTO_DISCOUNT = {"threshold": 40000, "percent": 12}
 PACKAGE_PRICE = {
-    "premium": 20000,
+    "premium": 10000,
     "ultra": 25000,
     "upgrade": 5000,
 }
@@ -129,8 +134,114 @@ def _normalise_tier(tier: str):
     return "premium"
 
 
-def _amount_for(tier: str, months: int):
-    return PACKAGE_PRICE[_normalise_tier(tier)] * months
+def _format_rupiah(amount: int):
+    return f"Rp{int(amount):,}".replace(",", ".")
+
+
+def _safe_json_loads(value, default):
+    if not value:
+        return default
+    if isinstance(value, (dict, list)):
+        return value
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return default
+
+
+async def _get_auto_discount_config():
+    config = _safe_json_loads(await get_vars(bot.me.id, AUTO_DISCOUNT_VAR), DEFAULT_AUTO_DISCOUNT.copy())
+    try:
+        threshold = max(0, int(config.get("threshold", DEFAULT_AUTO_DISCOUNT["threshold"])))
+        percent = max(0, min(100, int(config.get("percent", DEFAULT_AUTO_DISCOUNT["percent"]))))
+    except (TypeError, ValueError):
+        threshold = DEFAULT_AUTO_DISCOUNT["threshold"]
+        percent = DEFAULT_AUTO_DISCOUNT["percent"]
+    return {"threshold": threshold, "percent": percent}
+
+
+async def _get_promo_codes():
+    promos = _safe_json_loads(await get_vars(bot.me.id, PROMO_CODES_VAR), {})
+    return promos if isinstance(promos, dict) else {}
+
+
+async def _get_promo(code: str):
+    if not code:
+        return None
+    return (await _get_promo_codes()).get(code.upper())
+
+
+def _promo_description(promo: dict):
+    if not promo:
+        return "-"
+    reward_type = promo.get("type")
+    value = int(promo.get("value", 0))
+    if reward_type == "days":
+        return f"Bonus akses userbot {value} hari"
+    if reward_type == "discount_percent":
+        return f"Diskon kode promo {value}%"
+    if reward_type == "discount_fixed":
+        return f"Diskon kode promo {_format_rupiah(value)}"
+    return "Promo tidak dikenal"
+
+
+def _promo_extra_days(promo: dict):
+    return int(promo.get("value", 0)) if promo and promo.get("type") == "days" else 0
+
+
+async def _amount_details(tier: str, months: int, promo: dict = None):
+    base_amount = PACKAGE_PRICE[_normalise_tier(tier)] * months
+    config = await _get_auto_discount_config()
+    auto_discount = base_amount * config["percent"] // 100 if base_amount > config["threshold"] else 0
+    promo_discount = 0
+    if promo:
+        if promo.get("type") == "discount_percent":
+            promo_discount = base_amount * int(promo.get("value", 0)) // 100
+        elif promo.get("type") == "discount_fixed":
+            promo_discount = int(promo.get("value", 0))
+    total_discount = min(base_amount, auto_discount + promo_discount)
+    return {
+        "base_amount": base_amount,
+        "auto_discount": auto_discount,
+        "promo_discount": promo_discount,
+        "total_discount": total_discount,
+        "amount": base_amount - total_discount,
+        "extra_days": _promo_extra_days(promo),
+        "discount_config": config,
+    }
+
+
+async def _amount_for(tier: str, months: int, promo: dict = None):
+    return (await _amount_details(tier, months, promo))["amount"]
+
+
+async def _payment_summary(tier: str, months: int, promo: dict = None):
+    detail = await _amount_details(tier, months, promo)
+    lines = [
+        f"<b>Nominal Produk:</b> {_format_rupiah(detail['base_amount'])}",
+    ]
+    if detail["auto_discount"]:
+        lines.append(f"<b>Diskon otomatis:</b> -{_format_rupiah(detail['auto_discount'])}")
+    if detail["promo_discount"]:
+        lines.append(f"<b>Diskon promo:</b> -{_format_rupiah(detail['promo_discount'])}")
+    if detail["extra_days"]:
+        lines.append(f"<b>Bonus promo:</b> {detail['extra_days']} hari akses userbot")
+    lines.append(f"<b>Total Bayar:</b> {_format_rupiah(detail['amount'])}")
+    return "\n".join(lines), detail
+
+
+async def _set_user_promo(user_id: int, promo_code: str = None):
+    if not promo_code:
+        PAYMENT_PROMO.pop(user_id, None)
+        return None, None
+    code = promo_code.upper()
+    promo = await _get_promo(code)
+    if promo:
+        promo = {**promo, "code": code}
+        PAYMENT_PROMO[user_id] = promo
+        return code, promo
+    PAYMENT_PROMO.pop(user_id, None)
+    return code, None
 
 
 async def _request_json(method: str, url: str, **kwargs):
@@ -178,8 +289,9 @@ async def _grant_paid_order(client, order, detail=None):
     user_id = int(order["user_id"])
     tier = _normalise_tier(order.get("tier", "premium"))
     months = int(order.get("months", 1))
+    extra_days = int(order.get("extra_days", 0) or 0)
     now = datetime.now(pytz_timezone("Asia/Jakarta"))
-    expired = now + relativedelta(months=months)
+    expired = now + relativedelta(months=months, days=extra_days)
     await set_expired_date(user_id, expired)
 
     premium_users = await get_list_from_vars(client.me.id, "PREM_USERS") or []
@@ -212,6 +324,8 @@ async def _grant_paid_order(client, order, detail=None):
             "months": months,
             "invoice_id": invoice_id,
             "order_id": order["order_id"],
+            "promo": order.get("promo", {}),
+            "extra_days": extra_days,
             "detail": detail or {},
         },
     )
@@ -226,7 +340,7 @@ async def _grant_paid_order(client, order, detail=None):
 
 <b>Order ID:</b> <code>{order['order_id']}</code>
 <b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>Durasi:</b> {months} bulan{f" + {extra_days} hari bonus" if extra_days else ""}
 <b>Expired:</b> {expired.strftime('%d-%m-%Y')}
 
 <b>Status kamu sudah otomatis aktif. Silakan klik tombol di bawah untuk membuat userbot.</b></blockquote>
@@ -244,8 +358,8 @@ async def _grant_paid_order(client, order, detail=None):
 <b>Order ID:</b> <code>{order['order_id']}</code>
 <b>User ID:</b> <code>{user_id}</code>
 <b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
-<b>Amount:</b> Rp{int(order.get('amount', 0)):,}
+<b>Durasi:</b> {months} bulan{f" + {extra_days} hari bonus" if extra_days else ""}
+<b>Amount:</b> {_format_rupiah(int(order.get('amount', 0)))}
 """.replace(",", "."),
         )
     except Exception:
@@ -253,6 +367,7 @@ async def _grant_paid_order(client, order, detail=None):
 
     PAYMENT_TIER.pop(user_id, None)
     PAYMENT_MONTH.pop(user_id, None)
+    PAYMENT_PROMO.pop(user_id, None)
     return True
 
 
@@ -294,7 +409,9 @@ async def _ensure_pakasir_checker(client):
 
 async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     tier = _normalise_tier(tier)
-    amount = _amount_for(tier, months)
+    promo = PAYMENT_PROMO.get(user_id)
+    payment_summary, detail = await _payment_summary(tier, months, promo)
+    amount = detail["amount"]
     order_id = _new_order_id(user_id, tier)
     payment_url = _build_payment_url(order_id, amount)
     payment_number = None
@@ -324,12 +441,16 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
         payment_number=payment_number,
         total_payment=total_payment,
         expired_at=expired_at,
+        original_amount=detail["base_amount"],
+        discount_amount=detail["total_discount"],
+        promo=promo or {},
+        extra_days=detail["extra_days"],
     )
     await add_owner_audit(
         user_id,
         "pakasir_payment_created",
         user_id,
-        {"tier": tier, "months": months, "order_id": order_id, "amount": amount},
+        {"tier": tier, "months": months, "order_id": order_id, "amount": amount, "promo": promo or {}},
     )
     await _ensure_pakasir_checker(client)
 
@@ -346,8 +467,9 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
 <b>Order ID:</b> <code>{order_id}</code>
 <b>Paket:</b> {PACKAGE_LABEL[tier]}
 <b>Durasi:</b> {months} bulan
-<b>Nominal Produk:</b> Rp{amount:,}
-<b>Total Bayar:</b> Rp{total_payment:,}
+{payment_summary}
+<b>Total Bayar Pakasir:</b> {_format_rupiah(total_payment)}
+<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
 <b>Expired Payment:</b> {expired_at or '-'}
 
 <b>Scan QR Pakasir di atas untuk membayar. Setelah membayar, tekan tombol Cek Pembayaran agar status Premium/Ultra aktif otomatis dan tombol buat userbot muncul.</b></blockquote>
@@ -373,7 +495,9 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
 
 async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
     tier = _normalise_tier(tier)
-    amount = _amount_for(tier, months)
+    promo = PAYMENT_PROMO.get(user_id)
+    payment_summary, detail = await _payment_summary(tier, months, promo)
+    amount = detail["amount"]
     if user_id not in CONFIRM_PAYMENT:
         CONFIRM_PAYMENT.append(user_id)
 
@@ -382,7 +506,8 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
 
 <b>Paket:</b> {PACKAGE_LABEL[tier]}
 <b>Durasi:</b> {months} bulan
-<b>Total Bayar:</b> Rp{amount:,}
+{payment_summary}
+<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
 
 <b>Scan QRIS di atas untuk membayar, lalu kirim foto/screenshot bukti transaksi di chat ini. Bukti pembayaran akan diteruskan ke owner untuk dicek manual.</b></blockquote>
 """.replace(",", ".")
@@ -425,13 +550,16 @@ async def _(client, callback_query):
 
     PAYMENT_TIER[callback_query.from_user.id] = "premium"
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
-    total_harga = PACKAGE_PRICE["premium"] * bulan // 1000
+    PAYMENT_PROMO.pop(callback_query.from_user.id, None)
+    promo = PAYMENT_PROMO.get(callback_query.from_user.id)
+    payment_summary, detail = await _payment_summary("premium", bulan, promo)
+    total_harga = detail["amount"]
     buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id)
     mode = await _get_payment_mode()
     _, mode_description = _payment_mode_text(mode)
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(20, total_harga, bulan)
-        + f"\n\n<b>✅ {mode_description}</b>",
+        await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan)
+        + f"\n\n{payment_summary}\n<b>✅ {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -455,7 +583,10 @@ async def _(client, callback_query):
     harga = PACKAGE_PRICE[tier] // 1000
     PAYMENT_TIER[callback_query.from_user.id] = tier
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
-    total_harga = PACKAGE_PRICE[tier] * bulan // 1000
+    PAYMENT_PROMO.pop(callback_query.from_user.id, None)
+    promo = PAYMENT_PROMO.get(callback_query.from_user.id)
+    payment_summary, detail = await _payment_summary(tier, bulan, promo)
+    total_harga = detail["amount"]
     buttons = BTN.PLUS_MINUS(
         bulan,
         callback_query.from_user.id,
@@ -465,8 +596,8 @@ async def _(client, callback_query):
     mode = await _get_payment_mode()
     _, mode_description = _payment_mode_text(mode)
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(harga, total_harga, bulan)
-        + f"\n\n<b>{label} aktif. {mode_description}</b>",
+        await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan)
+        + f"\n\n{payment_summary}\n<b>{label} aktif. {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -512,9 +643,9 @@ async def _(client, message):
     if len(args) < 2:
         return await message.reply_text(
             "Format:\n"
-            "/buy premium [bulan]\n"
-            "/buy ultra [bulan]\n"
-            "/upgradeultra [bulan]"
+            "/buy premium [bulan] [kode_promo]\n"
+            "/buy ultra [bulan] [kode_promo]\n"
+            "/upgradeultra [bulan] [kode_promo]"
         )
 
     command = args[0].lstrip("/").lower()
@@ -531,6 +662,11 @@ async def _(client, message):
     if months < 1 or months > 12:
         return await message.reply_text("Durasi hanya 1 sampai 12 bulan.")
 
+    promo_code = args[months_arg_index + 1] if len(args) > months_arg_index + 1 else None
+    requested_code, promo = await _set_user_promo(message.from_user.id, promo_code)
+    if requested_code and not promo:
+        return await message.reply_text(f"Kode promo <code>{requested_code}</code> tidak ditemukan atau tidak aktif.")
+
     PAYMENT_TIER[message.from_user.id] = tier
     PAYMENT_MONTH[message.from_user.id] = months
     if await _is_auto_payment_enabled():
@@ -540,6 +676,126 @@ async def _(client, message):
         await _send_pakasir_invoice(client, message.from_user.id, tier, months)
     else:
         await _send_manual_payment_invoice(message.from_user.id, tier, months)
+
+
+async def _promo_help_text():
+    config = await _get_auto_discount_config()
+    return f"""
+<blockquote><b>🎟️ Panduan Harga, Diskon, dan Kode Promo</b>
+
+<b>Harga default:</b>
+• Premium: {_format_rupiah(PACKAGE_PRICE['premium'])}/bulan
+• Ultra Premium: {_format_rupiah(PACKAGE_PRICE['ultra'])}/bulan
+• Upgrade Premium ke Ultra: {_format_rupiah(PACKAGE_PRICE['upgrade'])}/bulan
+
+<b>Diskon otomatis saat ini:</b>
+Pembelian lebih dari {_format_rupiah(config['threshold'])} mendapat diskon {config['percent']}%.
+
+<b>Cara beli user:</b>
+• <code>/buy premium 5</code>
+• <code>/buy premium 5 HEMAT5</code>
+• <code>/buy ultra 2 KODEULTRA</code>
+• <code>/upgradeultra 1 KODEUP</code>
+
+<b>Cara atur owner:</b>
+• <code>/setdiskon 40000 12</code> — atur diskon otomatis jika total lebih dari 40.000.
+• <code>/addpromo BONUS5 days 5</code> — kode promo bonus akses userbot 5 hari.
+• <code>/addpromo BONUS30 days 30</code> — kode promo bonus akses userbot 30 hari.
+• <code>/addpromo HEMAT12 percent 12</code> — kode promo diskon 12%.
+• <code>/addpromo POTONG5000 fixed 5000</code> — kode promo potongan harga Rp5.000.
+• <code>/listpromo</code> — lihat semua kode promo.
+• <code>/delpromo KODE</code> — hapus kode promo.</blockquote>
+"""
+
+
+@PY.BOT("promohelp|promobantuan")
+async def _(client, message):
+    await message.reply_text(await _promo_help_text())
+
+
+@PY.BOT("setdiskon")
+@PY.OWNER
+async def _(client, message):
+    args = message.text.split()
+    if len(args) != 3 or not args[1].isdigit() or not args[2].isdigit():
+        return await message.reply_text("Format: <code>/setdiskon 40000 12</code>")
+    threshold = int(args[1])
+    percent = int(args[2])
+    if percent < 0 or percent > 100:
+        return await message.reply_text("Persentase diskon harus 0 sampai 100.")
+    config = {"threshold": threshold, "percent": percent}
+    await set_vars(bot.me.id, AUTO_DISCOUNT_VAR, json.dumps(config))
+    await add_owner_audit(message.from_user.id, "auto_discount_changed", message.from_user.id, config)
+    await message.reply_text(
+        f"✅ Diskon otomatis diperbarui: pembelian lebih dari {_format_rupiah(threshold)} mendapat diskon {percent}%."
+    )
+
+
+@PY.BOT("addpromo|setpromo")
+@PY.OWNER
+async def _(client, message):
+    args = message.text.split()
+    if len(args) != 4:
+        return await message.reply_text(
+            "Format:\n"
+            "<code>/addpromo BONUS5 days 5</code>\n"
+            "<code>/addpromo HEMAT12 percent 12</code>\n"
+            "<code>/addpromo POTONG5000 fixed 5000</code>"
+        )
+    code = args[1].upper()
+    reward_type = args[2].lower()
+    if not args[3].isdigit():
+        return await message.reply_text("Nilai reward harus angka.")
+    value = int(args[3])
+    type_map = {
+        "day": "days",
+        "days": "days",
+        "hari": "days",
+        "percent": "discount_percent",
+        "persen": "discount_percent",
+        "diskon": "discount_percent",
+        "fixed": "discount_fixed",
+        "nominal": "discount_fixed",
+        "potongan": "discount_fixed",
+    }
+    mapped_type = type_map.get(reward_type)
+    if not mapped_type:
+        return await message.reply_text("Tipe reward harus <code>days</code>, <code>percent</code>, atau <code>fixed</code>.")
+    if mapped_type == "discount_percent" and value > 100:
+        return await message.reply_text("Diskon persen maksimal 100.")
+    promos = await _get_promo_codes()
+    promos[code] = {"type": mapped_type, "value": value}
+    await set_vars(bot.me.id, PROMO_CODES_VAR, json.dumps(promos))
+    await add_owner_audit(message.from_user.id, "promo_saved", message.from_user.id, {"code": code, **promos[code]})
+    await message.reply_text(f"✅ Kode promo <code>{code}</code> disimpan: {_promo_description(promos[code])}.")
+
+
+@PY.BOT("delpromo")
+@PY.OWNER
+async def _(client, message):
+    args = message.text.split(maxsplit=1)
+    if len(args) != 2:
+        return await message.reply_text("Format: <code>/delpromo KODE</code>")
+    code = args[1].strip().upper()
+    promos = await _get_promo_codes()
+    if code not in promos:
+        return await message.reply_text(f"Kode promo <code>{code}</code> tidak ditemukan.")
+    removed = promos.pop(code)
+    await set_vars(bot.me.id, PROMO_CODES_VAR, json.dumps(promos))
+    await add_owner_audit(message.from_user.id, "promo_deleted", message.from_user.id, {"code": code, **removed})
+    await message.reply_text(f"✅ Kode promo <code>{code}</code> dihapus.")
+
+
+@PY.BOT("listpromo")
+@PY.OWNER
+async def _(client, message):
+    promos = await _get_promo_codes()
+    if not promos:
+        return await message.reply_text("Belum ada kode promo. Gunakan <code>/addpromo</code> untuk membuatnya.")
+    lines = ["<b>🎟️ Daftar kode promo aktif:</b>"]
+    for code, promo in sorted(promos.items()):
+        lines.append(f"• <code>{code}</code> — {_promo_description(promo)}")
+    await message.reply_text("\n".join(lines))
 
 
 @PY.BOT("paymentmode|modebayar")
@@ -610,7 +866,9 @@ async def _(client, message):
 
     tier = _normalise_tier(PAYMENT_TIER.get(user_id, "premium"))
     months = int(PAYMENT_MONTH.get(user_id, 1))
-    amount = _amount_for(tier, months)
+    promo = PAYMENT_PROMO.get(user_id)
+    payment_summary, detail = await _payment_summary(tier, months, promo)
+    amount = detail["amount"]
     payment_tier = "ultra" if tier in {"ultra", "upgrade"} else "premium"
     user_name = f"{message.from_user.first_name or ''} {message.from_user.last_name or ''}".strip()
     caption = f"""
@@ -620,7 +878,8 @@ async def _(client, message):
 <b>User ID:</b> <code>{user_id}</code>
 <b>Paket:</b> {PACKAGE_LABEL[tier]}
 <b>Durasi:</b> {months} bulan
-<b>Nominal:</b> Rp{amount:,}
+{payment_summary}
+<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
 
 <b>Pilih durasi pada tombol untuk menyetujui, atau tolak pembayaran.</b></blockquote>
 """.replace(",", ".")
@@ -705,7 +964,9 @@ async def _(client, callback_query):
         is_ultra = action == "success_ultra"
         selected_tier = _normalise_tier(PAYMENT_TIER.get(get_user.id, "ultra" if is_ultra else "premium"))
         invoice_tier = "ultra" if selected_tier in {"ultra", "upgrade"} else "premium"
-        invoice_amount = _amount_for(selected_tier, months)
+        promo = PAYMENT_PROMO.get(get_user.id)
+        invoice_amount = await _amount_for(selected_tier, months, promo)
+        extra_days = _promo_extra_days(promo)
         buttons = [[InlineKeyboardButton("🔥 ʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ 🔥", callback_data="buat_ubot")]]
         try:
             if is_ultra:
@@ -729,7 +990,7 @@ async def _(client, callback_query):
             pass
 
         now = datetime.now(pytz_timezone("Asia/Jakarta"))
-        expired = now + relativedelta(months=months)
+        expired = now + relativedelta(months=months, days=extra_days)
         await set_expired_date(get_user.id, expired)
 
         if is_ultra:
@@ -747,10 +1008,11 @@ async def _(client, callback_query):
                 callback_query.from_user.id,
                 "payment_approved",
                 get_user.id,
-                {"tier": selected_tier, "months": months, "invoice_id": invoice_id},
+                {"tier": selected_tier, "months": months, "extra_days": extra_days, "promo": promo or {}, "invoice_id": invoice_id},
             )
             PAYMENT_TIER.pop(get_user.id, None)
             PAYMENT_MONTH.pop(get_user.id, None)
+            PAYMENT_PROMO.pop(get_user.id, None)
             return await _edit_payment_message(
                 callback_query,
                 f"✅ {get_user.first_name} {get_user.last_name or ''} dikonfirmasi menjadi ULTRA PREMIUM selama {months} bulan.",
@@ -770,10 +1032,11 @@ async def _(client, callback_query):
             callback_query.from_user.id,
             "payment_approved",
             get_user.id,
-            {"tier": selected_tier, "months": months, "invoice_id": invoice_id},
+            {"tier": selected_tier, "months": months, "extra_days": extra_days, "promo": promo or {}, "invoice_id": invoice_id},
         )
         PAYMENT_TIER.pop(get_user.id, None)
         PAYMENT_MONTH.pop(get_user.id, None)
+        PAYMENT_PROMO.pop(get_user.id, None)
         return await _edit_payment_message(
             callback_query,
             f"""
@@ -813,6 +1076,7 @@ async def _(client, callback_query):
         )
         PAYMENT_TIER.pop(get_user.id, None)
         PAYMENT_MONTH.pop(get_user.id, None)
+        PAYMENT_PROMO.pop(get_user.id, None)
         return await _edit_payment_message(
             callback_query,
             f"""

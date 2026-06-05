@@ -66,17 +66,21 @@ class MSG:
 
     async def TEXT_PAYMENT(harga, total, bulan):
         owner_link = await get_owner_link()
+        harga_amount = int(harga) if int(harga) >= 1000 else int(harga) * 1000
+        total_amount = int(total) if int(total) >= 1000 else int(total) * 1000
+        harga_text = f"Rp{harga_amount:,}".replace(",", ".")
+        total_text = f"Rp{total_amount:,}".replace(",", ".")
         return f"""
 <blockquote><b>💬 sɪʟᴀʜᴋᴀɴ ᴍᴇʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴛᴇʀʟᴇʙɪʜ ᴅᴀʜᴜʟᴜ</b>
 
-<b>🎟️ ʜᴀʀɢᴀ ᴘᴇʀʙᴜʟᴀɴ: {harga}.000</b>
+<b>🎟️ ʜᴀʀɢᴀ ᴘᴇʀʙᴜʟᴀɴ: {harga_text}</b>
 
 <b>💳 ᴍᴏᴛᴏᴅᴇ ᴘᴇᴍʙᴀʏᴀʀᴀɴ:</b>
  <b>├ QRIS :<a href=https://novus.web.id/support>Lihat Disini</a></b>
  <b>├ GOPAY: <code> 081398871823 </code> </b>
  <b>└ DANA: <code> 081398871823 </code> </b>
  
-<b>🔖 ᴛᴏᴛᴀʟ ʜᴀʀɢᴀ: ʀᴘ {total}.000</b>
+<b>🔖 ᴛᴏᴛᴀʟ ʜᴀʀɢᴀ: {total_text}</b>
 <b>🗓️ ᴛᴏᴛᴀʟ ʙᴜʟᴀɴ: {bulan}</b> 
 
 OWNER BOT : {owner_link}

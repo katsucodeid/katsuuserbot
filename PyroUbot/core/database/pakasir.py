@@ -17,6 +17,10 @@ async def create_pakasir_order(
     payment_number: Optional[str] = None,
     total_payment: Optional[int] = None,
     expired_at: Optional[str] = None,
+    original_amount: Optional[int] = None,
+    discount_amount: int = 0,
+    promo: Optional[dict] = None,
+    extra_days: int = 0,
 ):
     payload = {
         "_id": order_id,
@@ -25,6 +29,10 @@ async def create_pakasir_order(
         "tier": tier,
         "months": months,
         "amount": amount,
+        "original_amount": original_amount or amount,
+        "discount_amount": discount_amount,
+        "promo": promo or {},
+        "extra_days": extra_days,
         "payment_url": payment_url,
         "payment_method": payment_method,
         "payment_number": payment_number,

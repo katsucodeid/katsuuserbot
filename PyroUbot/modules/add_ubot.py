@@ -269,7 +269,7 @@ async def _(client, callback_query):
     user_id = callback_query.from_user.id
     buttons = BTN.PLUS_MINUS(1, user_id)
     return await callback_query.edit_message_text(
-        await MSG.TEXT_PAYMENT(20, 20, 1),
+        await MSG.TEXT_PAYMENT(10, 10, 1),
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
