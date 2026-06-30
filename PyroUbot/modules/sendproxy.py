@@ -19,25 +19,27 @@ UPDATE_INTERVAL_SECONDS = 180
 REQUEST_TIMEOUT_SECONDS = 15
 
 latest_proxies = []
+_proxy_update_task = None
 
 
 async def update_proxies():
     global latest_proxies
     timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
+    connector = aiohttp.TCPConnector(limit=2, limit_per_host=1, ttl_dns_cache=300, enable_cleanup_closed=True)
 
-    while True:
-        try:
-            async with aiohttp.ClientSession(timeout=timeout) as session:
+    async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
+        while True:
+            try:
                 async with session.get(PROXY_URL, ssl=True) as response:
                     if response.status == 200:
                         text = await response.text()
                         latest_proxies = [p for p in text.strip().split("\n") if p]
                     else:
                         print(f"⚠️ Gagal memperbarui proxy: HTTP {response.status}")
-        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-            print(f"⚠️ Gagal memperbarui proxy: {e}")
+            except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as e:
+                print(f"⚠️ Gagal memperbarui proxy: {e}")
 
-        await asyncio.sleep(UPDATE_INTERVAL_SECONDS)
+            await asyncio.sleep(UPDATE_INTERVAL_SECONDS)
 
 
 @PY.UBOT("proxy")
@@ -55,5 +57,11 @@ async def send_proxy_command(client, message):
     await message.reply_text(result_text)
 
 
-loop = asyncio.get_event_loop()
-loop.create_task(update_proxies())
+def start_proxy_updater():
+    global _proxy_update_task
+    loop = asyncio.get_event_loop()
+    if _proxy_update_task is None or _proxy_update_task.done():
+        _proxy_update_task = loop.create_task(update_proxies())
+
+
+start_proxy_updater()

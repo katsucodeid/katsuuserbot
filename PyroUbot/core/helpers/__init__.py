@@ -16,3 +16,5 @@ from PyroUbot.core.helpers.anu_string import *
 from PyroUbot.core.helpers.status import *
 
 from PyroUbot.core.helpers.i18n import *
+
+from PyroUbot.core.helpers.safe_io import *

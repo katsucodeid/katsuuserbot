@@ -1,4 +1,3 @@
-import os
 from datetime import datetime
 
 from pyrogram import filters
@@ -69,53 +68,68 @@ async def reupload_with_colong_logic(client, logger_chat_id, message):
 
     try:
         if message.text:
-            return await client.send_message(logger_chat_id, f"{header}\n\n{message.text}")
+            return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n{message.text}")
 
         if message.photo:
-            media_path = await client.download_media(message)
-            return await client.send_photo(logger_chat_id, media_path, caption=full_caption)
+            media_path = await safe_download_media(client, message)
+            if not media_path:
+                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh photo untuk logger.</b>")
+            return await safe_send(client.send_photo, logger_chat_id, media_path, caption=full_caption)
 
         if message.video:
-            media_path = await client.download_media(message)
-            return await client.send_video(logger_chat_id, media_path, caption=full_caption)
+            media_path = await safe_download_media(client, message)
+            if not media_path:
+                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh video untuk logger.</b>")
+            return await safe_send(client.send_video, logger_chat_id, media_path, caption=full_caption)
 
         if message.audio:
-            media_path = await client.download_media(message)
-            return await client.send_audio(logger_chat_id, media_path, caption=full_caption)
+            media_path = await safe_download_media(client, message)
+            if not media_path:
+                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh audio untuk logger.</b>")
+            return await safe_send(client.send_audio, logger_chat_id, media_path, caption=full_caption)
 
         if message.voice:
-            media_path = await client.download_media(message)
-            return await client.send_voice(logger_chat_id, media_path, caption=full_caption)
+            media_path = await safe_download_media(client, message)
+            if not media_path:
+                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh voice untuk logger.</b>")
+            return await safe_send(client.send_voice, logger_chat_id, media_path, caption=full_caption)
 
         if message.document:
-            media_path = await client.download_media(message)
-            return await client.send_document(logger_chat_id, media_path, caption=full_caption)
+            media_path = await safe_download_media(client, message)
+            if not media_path:
+                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh document untuk logger.</b>")
+            return await safe_send(client.send_document, logger_chat_id, media_path, caption=full_caption)
 
         if message.animation:
-            media_path = await client.download_media(message)
-            return await client.send_animation(logger_chat_id, media_path, caption=full_caption)
+            media_path = await safe_download_media(client, message)
+            if not media_path:
+                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh animation untuk logger.</b>")
+            return await safe_send(client.send_animation, logger_chat_id, media_path, caption=full_caption)
 
         if message.sticker:
-            media_path = await client.download_media(message)
-            await client.send_message(logger_chat_id, f"{header}\n\n<b>Sticker diterima</b>")
-            return await client.send_sticker(logger_chat_id, media_path)
+            media_path = await safe_download_media(client, message)
+            await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Sticker diterima</b>")
+            if not media_path:
+                return None
+            return await safe_send(client.send_sticker, logger_chat_id, media_path)
 
         if message.video_note:
-            media_path = await client.download_media(message)
-            await client.send_message(logger_chat_id, f"{header}\n\n<b>Video note diterima</b>")
-            return await client.send_video_note(logger_chat_id, media_path)
+            media_path = await safe_download_media(client, message)
+            await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Video note diterima</b>")
+            if not media_path:
+                return None
+            return await safe_send(client.send_video_note, logger_chat_id, media_path)
 
         if message.contact:
-            return await client.send_message(logger_chat_id, f"{header}\n\n<b>Contact diterima</b>")
+            return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Contact diterima</b>")
 
         if message.location or message.venue:
-            return await client.send_message(logger_chat_id, f"{header}\n\n<b>Location/Venue diterima</b>")
+            return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Location/Venue diterima</b>")
 
-        return await client.send_message(logger_chat_id, f"{header}\n\n<b>Tipe pesan belum didukung logger.</b>")
+        return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Tipe pesan belum didukung logger.</b>")
 
     finally:
-        if media_path and os.path.exists(media_path):
-            os.remove(media_path)
+        safe_remove(media_path)
 
 
 @PY.UBOT("logger")

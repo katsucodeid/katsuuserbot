@@ -218,50 +218,39 @@ async def _(client, message):
     dia = message.reply_to_message
     if not dia:
         return await message.reply(f"{ggl}mohon balas ke media")
-    anjing = dia.caption or ""
+
+    caption = dia.caption or ""
+    media_types = [
+        ("photo", "photo", client.send_photo),
+        ("video", "video", client.send_video),
+        ("audio", "audio", client.send_audio),
+        ("voice", "voice", client.send_voice),
+        ("document", "document", client.send_document),
+    ]
+    selected = next(((name, media, sender) for name, media, sender in media_types if getattr(dia, name, None)), None)
+    if not selected:
+        return await message.reply(f"{ggl}mohon balas ke media yang didukung")
+
+    name, media, sender = selected
+    media_obj = getattr(dia, name)
+    if getattr(media_obj, "file_size", 0) > 100000000000:
+        return await message.reply(f"{ktrng}file di atas 10mb tidak di izinkan")
+
     Tm = await message.reply(f"{prs}processing...")
-    if dia.photo:
-        if message.reply_to_message.photo.file_size > 100000000000:
-            return await Tm.edit(f"{ktrng}file di atas 10mb tidak di izinkan")
-        anu = await client.download_media(dia)
-        await client.send_photo(client.me.id, anu, anjing)
-        os.remove(anu)
-        await message.delete()
+    downloaded_path = None
+    try:
+        downloaded_path = await safe_download_media(client, dia)
+        if not downloaded_path:
+            return await Tm.edit(f"{ggl}gagal mengunduh media, coba lagi nanti")
+
+        sent = await safe_send(sender, client.me.id, downloaded_path, caption)
+        if not sent:
+            return await Tm.edit(f"{ggl}gagal mengirim {media}, mungkin chat tujuan tidak bisa ditulis")
+
+        await safe_call(lambda: message.delete(), log_prefix="colong_delete")
         return await Tm.delete()
-    if dia.video:
-        if message.reply_to_message.video.file_size > 100000000000:
-            return await Tm.edit(f"{ktrng}file di atas 10mb tidak di izinkan")
-        anu = await client.download_media(dia)
-        await client.send_video(client.me.id, anu, anjing)
-        os.remove(anu)
-        await message.delete()
-        return await Tm.delete()
-    if dia.audio:
-        if message.reply_to_message.audio.file_size > 100000000000:
-            return await Tm.edit(f"{ktrng}file di atas 10mb tidak di izinkan")
-        anu = await client.download_media(dia)
-        await client.send_audio(client.me.id, anu, anjing)
-        os.remove(anu)
-        await message.delete()
-        return await Tm.delete()
-    if dia.voice:
-        if message.reply_to_message.voice.file_size > 100000000000:
-            return await Tm.edit(f"{ktrng}file di atas 10mb tidak di izinkan")
-        anu = await client.download_media(dia)
-        await client.send_voice(client.me.id, anu, anjing)
-        os.remove(anu)
-        await message.delete()
-        return await Tm.delete()
-    if dia.document:
-        if message.reply_to_message.document.file_size > 100000000000:
-            return await Tm.edit(f"{ktrng}file di atas 10mb tidak di izinkan")
-        anu = await client.download_media(dia)
-        await client.send_document(client.me.id, anu, anjing)
-        os.remove(anu)
-        await message.delete()
-        return await Tm.delete()
-    else:
-        return await Tm.reply(f"{ggl}sepertinya terjadi kesalahan")
+    finally:
+        safe_remove(downloaded_path)
 
 
 @PY.UBOT("comot")
