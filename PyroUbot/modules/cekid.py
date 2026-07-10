@@ -14,8 +14,8 @@ __HELP__ = """
 </blockquote>
 """
 
-FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-DEFAULT_PROFILE_PATH = "storage/default.jpg"
+FONT_PATH = "storage/assfont.ttf"
+DEFAULT_PROFILE_PATH = "storage/TM_BLACK.png"
 
 def download_image():
     if os.path.exists(DEFAULT_PROFILE_PATH):
