@@ -1290,6 +1290,7 @@ PyroUbot (c) 2025. Developed with passion in Indonesia
 Agar setiap fitur di folder `PyroUbot/modules` punya contoh penggunaan yang jelas, dokumentasi command sudah dipusatkan di:
 
 - **`docs/modules-usage.md`**
+- **`docs.html`** — halaman dokumentasi statis untuk PMPermit, media, tombol URL, dan upload GitHub.
 
 Isi dokumen tersebut:
 - Daftar module + command yang terdeteksi otomatis dari source code.

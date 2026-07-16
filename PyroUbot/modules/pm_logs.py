@@ -1,14 +1,6 @@
-import wget
-
-from gc import get_objects
-from pyrogram.errors.exceptions.not_acceptable_406 import UserRestricted
-from pykeyboard import InlineKeyboard
 from pyrogram.types import (
     InlineKeyboardButton,
-    InlineQueryResultArticle,
-    InlineQueryResultPhoto,
-    InlineQueryResultVideo,
-    InputTextMessageContent,
+    InlineKeyboardMarkup,
 )
 
 from PyroUbot import *
@@ -82,6 +74,14 @@ async def build_seller_auto_reply(client, message_text: str):
     return "\n".join(lines)
 
 
+def format_pm_text(text, mention, warning):
+    """Format placeholder PMPermit without preventing a reply on bad custom text."""
+    try:
+        return text.format(mention=mention, warn=warning)
+    except (IndexError, KeyError, ValueError):
+        return text
+
+
 __MODULE__ = "ᴘᴍᴘᴇʀᴍɪᴛ"
 __HELP__ = """
 <blockquote>Bantuan Untuk Pmpermit
@@ -115,7 +115,7 @@ contoh menggunakan warning
 async def _(client, message):
     DEVS = [1825618929, 1831850761]
     user = message.from_user
-    if user.id in DEVS:
+    if not user or user.id in DEVS:
         return
     pm_on = await get_vars(client.me.id, "PMPERMIT")
     if pm_on:
@@ -141,36 +141,33 @@ async def _(client, message):
             seller_reply = await build_seller_auto_reply(client, message.text or message.caption or "")
             if seller_reply:
                 await message.reply(seller_reply, disable_web_page_preview=True)
-            if "~>" in pm_msg:
-                x = await client.get_inline_bot_results(
-                    bot.me.username, f"pm_pr {id(message)} {FLOOD[user.id]}"
-                )
-                msg = await client.send_inline_bot_result(
-                    message.chat.id,
-                    x.query_id,
-                    x.results[0].id,
-                    reply_to_message_id=message.id,
-                )
-                MSG_ID[user.id] = int(msg.updates[0].id)
-            else:
+            pm_pic = await get_vars(client.me.id, "PM_PIC")
+            media_type = await get_vars(client.me.id, "PM_MEDIA_TYPE")
+            rpk = f"[{user.first_name} {user.last_name or ''}](tg://user?id={user.id})"
+            peringatan = f"{FLOOD[user.id]} / {pm_limit}"
+            buttons, pm_text = pmpermit_button(pm_msg)
+            caption = format_pm_text(pm_text, rpk, peringatan)
+
+            if pm_pic:
                 try:
-                    pm_pic = await get_vars(client.me.id, "PM_PIC")
-                    rpk = f"[{user.first_name} {user.last_name or ''}](tg://user?id={user.id})"
-                    peringatan = f"{FLOOD[user.id]} / {pm_limit}"
-                    if pm_pic:
-                        try:
-                            msg = await message.reply_photo(
-                                pm_pic, caption=pm_msg.format(mention=rpk, warn=peringatan)
-                            )
-                        except ValueError:
-                            await set_vars(client.me.id, "PM_PIC", "https://telegra.ph//file/be22060c145c058bf4558.jpg")
+                    if media_type == "video" or str(pm_pic).lower().split("?", 1)[0].endswith(".mp4"):
+                        msg = await message.reply_video(pm_pic, caption=caption, reply_markup=buttons)
                     else:
-                        msg = await message.reply(
-                            pm_msg.format(mention=rpk, warn=peringatan)
-                        )
-                    MSG_ID[user.id] = msg.id
-                except UnboundLocalError:
-                    pass
+                        msg = await message.reply_photo(pm_pic, caption=caption, reply_markup=buttons)
+                except Exception:
+                    # An expired file ID or invalid URL must not stop PMPermit.
+                    msg = await message.reply(
+                        caption,
+                        reply_markup=buttons,
+                        disable_web_page_preview=True,
+                    )
+            else:
+                msg = await message.reply(
+                    caption,
+                    reply_markup=buttons,
+                    disable_web_page_preview=True,
+                )
+            MSG_ID[user.id] = msg.id
 
 
 @PY.UBOT("setpm")
@@ -195,6 +192,7 @@ async def _(client, message):
         ):
             reply_media = message.reply_to_message.photo or message.reply_to_message.document
             await set_vars(client.me.id, "PM_PIC", reply_media.file_id)
+            await set_vars(client.me.id, "PM_MEDIA_TYPE", "photo")
             return await message.reply(f"{brhsl}pmpermit berhasil disetting (pakai gambar reply)")
         return await message.reply(
             f"{ggl}{message.text.split()[0]} [query] [value]"
@@ -219,6 +217,8 @@ async def _(client, message):
     value = query[query_str]
     if value_str.lower() == "none":
         value_str = False
+    if query_str.lower() == "pic":
+        await set_vars(client.me.id, "PM_MEDIA_TYPE", False if value_str is False else "photo")
     await set_vars(client.me.id, value, value_str)
     return await message.reply(
         f"{brhsl}pmpermit berhasil disetting"
@@ -246,44 +246,6 @@ async def _(client, message):
 
     await set_vars(client.me.id, "PMPERMIT", value)
     await message.reply(f"{brhsl}pmpermit berhasil {text}")
-
-
-@PY.INLINE("pm_pr")
-async def _(client, inline_query):
-    get_id = inline_query.query.split()
-    m = [obj for obj in get_objects() if id(obj) == int(get_id[1])][0]
-    pm_msg = await get_vars(m._client.me.id, "PM_TEXT") or PM_TEXT
-    pm_limit = await get_vars(m._client.me.id, "PM_LIMIT") or 5
-    pm_pic = await get_vars(m._client.me.id, "PM_PIC")
-    rpk = f"[{m.from_user.first_name} {m.from_user.last_name or ''}](tg://user?id={m.from_user.id})"
-    peringatan = f"{int(get_id[2])} / {pm_limit}"
-    buttons, text = await pmpermit_button(pm_msg)
-    if pm_pic:
-        photo_video = InlineQueryResultVideo if pm_pic.endswith(".mp4") else InlineQueryResultPhoto
-        photo_video_url = {"video_url": pm_pic, "thumb_url": pm_pic} if pm_pic.endswith(".mp4") else {"photo_url": pm_pic}
-        hasil = [
-            photo_video(
-                **photo_video_url,
-                title="Dapatkan tombol!",
-                caption=text.format(mention=rpk, warn=peringatan),
-                reply_markup=buttons,
-            )
-        ]
-    else:
-        hasil = [
-            (
-                InlineQueryResultArticle(
-                    title="Dapatkan tombol!",
-                    reply_markup=buttons,
-                    input_message_content=InputTextMessageContent(text.format(mention=rpk, warn=peringatan)),
-                )
-            )
-        ]
-    await client.answer_inline_query(
-        inline_query.id,
-        cache_time=0,
-        results=hasil,
-    )
 
 
 @PY.UBOT("ok|terima")
@@ -344,20 +306,21 @@ async def _(client, message):
     await message.reply(text, disable_web_page_preview=True)
 
 
-async def pmpermit_button(m):
-    buttons = InlineKeyboard(row_width=1)
+def pmpermit_button(message_text):
+    """Return PM text and optional URL button rows from the configured suffix."""
+    text, separator, button_text = message_text.partition("~>")
+    if not separator:
+        return None, text.strip()
+
     keyboard = []
-    text = m.split("~>", 1)[0]
-    for raw in m.split("~>", 1)[1].split():
+    for raw in button_text.split():
         if ":" not in raw:
             continue
         label, url = raw.split(":", 1)
         if not label or not url:
             continue
-        keyboard.append(InlineKeyboardButton(label.replace("_", " "), url=url))
-    if keyboard:
-        buttons.add(*keyboard)
-    return buttons, text
+        keyboard.append([InlineKeyboardButton(label.replace("_", " "), url=url)])
+    return (InlineKeyboardMarkup(keyboard) if keyboard else None), text.strip()
 
 
 async def delete_old_message(message, msg_id):

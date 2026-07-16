@@ -1,7 +1,7 @@
 import os
 import base64
 import requests
-from pyrogram import Client, filters
+from pyrogram import filters
 from PyroUbot import PY
 
 __MODULE__ = "ᴜᴘʟᴏᴀᴅ ᴋᴇ ɢɪᴛʜᴜʙ"
@@ -21,12 +21,16 @@ user_sessions = {}  # Menyimpan sesi user sementara
 
 @PY.UBOT("upgh")
 async def github_login(client, message):
-    args = message.text.split(maxsplit=2)
-    if len(args) < 3:
+    # Read arguments supplied by the command filter.  Do not inspect arbitrary
+    # messages, so this warning can only be sent after a real .upgh command.
+    if not message.outgoing or not getattr(message, "command", None):
+        return
+
+    args = message.command[1:]
+    if len(args) != 2:
         return await message.reply_text("⚠️ Harap masukkan email dan password GitHub.\nContoh: `.upgh email@gmail.com password123`")
-    
-    email = args[1]
-    password = args[2]
+
+    email, password = args
     
     # Mendapatkan token akses dengan Basic Auth
     auth = base64.b64encode(f"{email}:{password}".encode()).decode()

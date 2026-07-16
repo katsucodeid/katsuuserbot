@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dokumentasi penggunaan NovusUserbot: PMPermit, media, tombol, dan unggah GitHub.">
+  <title>NovusUserbot — Dokumentasi</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --card:#131b31; --line:#2a365c; --text:#e9eeff; --muted:#aeb9da; --accent:#74d3ff; --ok:#8ce6a0; }
+    * { box-sizing:border-box; } body { margin:0; font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--text); background:radial-gradient(circle at top right,#1d3567,transparent 35%),var(--bg); }
+    header, main { width:min(960px,calc(100% - 32px)); margin:auto; } header { padding:64px 0 34px; } h1 { font-size:clamp(2rem,6vw,3.7rem); line-height:1.1; margin:0; } h2 { margin-top:0; color:var(--accent); } h3 { margin:1.5rem 0 .4rem; } .lead, .muted { color:var(--muted); } nav { display:flex; flex-wrap:wrap; gap:9px; margin-top:24px; } nav a { color:var(--text); text-decoration:none; border:1px solid var(--line); padding:6px 12px; border-radius:999px; } main { padding-bottom:60px; } section { background:color-mix(in srgb,var(--card) 93%,transparent); border:1px solid var(--line); border-radius:16px; padding:26px; margin:18px 0; } code, pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; } code { color:#b8eaff; } pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; padding:16px; border-radius:10px; background:#080c18; border:1px solid #202a48; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; } .note { border-left:4px solid var(--ok); padding:10px 14px; background:#10271d; border-radius:0 8px 8px 0; } ol, ul { padding-left:1.3rem; } footer { text-align:center; color:var(--muted); padding:16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="muted">NovusUserbot / panduan pengguna dan pengembang</p>
+    <h1>Dokumentasi lengkap</h1>
+    <p class="lead">Konfigurasi PMPermit, balasan dengan media dan tombol URL, serta penggunaan uploader GitHub.</p>
+    <nav><a href="#pmpermit">PMPermit</a><a href="#media">Media</a><a href="#buttons">Tombol</a><a href="#upgh">GitHub</a><a href="#developer">Pengembang</a></nav>
+  </header>
+  <main>
+    <section id="pmpermit">
+      <h2>1. PMPermit</h2>
+      <p>PMPermit membalas pesan masuk dari pengguna yang belum diizinkan. Setiap pesan baru akan memperoleh balasan PM yang telah dikonfigurasi, termasuk foto/video dan tombol jika tersedia. Pengirim yang sudah diterima melalui <code>.ok</code> tidak lagi mendapatkan balasan otomatis.</p>
+      <pre>.pmpermit on
+.pmpermit off
+.setpm limit 5
+.setpm text Halo {mention}, tunggu balasan owner. Peringatan: {warn}</pre>
+      <ul>
+        <li><code>{mention}</code> diganti menjadi tautan ke pengirim pesan.</li>
+        <li><code>{warn}</code> diganti jumlah pesan dibanding limit, misalnya <code>2 / 5</code>.</li>
+        <li><code>.setpm limit 5</code> memblokir pengirim setelah melewati lima peringatan.</li>
+        <li>Di percakapan pribadi pengguna tersebut, gunakan <code>.ok</code> untuk menerima atau <code>.no</code> untuk menolak/memblokirnya.</li>
+      </ul>
+      <p class="note">Gunakan <code>.pmtutorial</code> langsung di Telegram untuk ringkasan perintah PMPermit.</p>
+    </section>
+    <section id="media">
+      <h2>2. Menambahkan media</h2>
+      <p>Media dikirim bersama caption PMPermit. Gunakan URL media langsung atau balas (reply) foto yang ingin dijadikan media PMPermit.</p>
+      <pre>.setpm pic https://contoh.domain/gambar.jpg
+
+# Balas foto, lalu kirim:
+.setpm pic reply
+
+# Menghapus media:
+.setpm pic none</pre>
+      <p>URL harus menunjuk langsung ke berkas gambar/video, bukan halaman galeri. Untuk foto yang di-reply, bot menyimpan <em>file ID</em> Telegram sehingga media dapat dikirim ulang tanpa mengunggah ulang.</p>
+    </section>
+    <section id="buttons">
+      <h2>3. Membuat tombol URL</h2>
+      <p>Tambahkan <code>~&gt;</code> di akhir teks PM, kemudian tulis tombol dalam format <code>Nama_Tombol:https://alamat</code>. Pisahkan setiap tombol dengan spasi. Garis bawah pada nama tombol tampil sebagai spasi.</p>
+      <pre>.setpm text Halo {mention}, silakan pilih salah satu.
+~&gt;Channel_Kami:https://t.me/namachannel Chat_Owner:https://t.me/username</pre>
+      <div class="grid">
+        <div><h3>Format</h3><pre>~&gt;Label:https://example.com</pre></div>
+        <div><h3>Contoh Telegram</h3><pre>~&gt;Buka_Channel:https://t.me/novus</pre></div>
+        <div><h3>Catatan</h3><p class="muted">Satu entri membentuk satu baris tombol. URL wajib diawali skema yang valid, misalnya <code>https://</code> atau <code>tg://</code>.</p></div>
+      </div>
+      <p>Tombol berfungsi untuk balasan teks maupun balasan dengan media. Jika bagian setelah <code>~&gt;</code> kosong atau tidak valid, pesan tetap dikirim tanpa tombol.</p>
+    </section>
+    <section id="upgh">
+      <h2>4. Mengunggah file ke GitHub</h2>
+      <ol>
+        <li>Login dari akun userbot dengan <code>.upgh email@gmail.com password</code>.</li>
+        <li>Tunggu konfirmasi login berhasil.</li>
+        <li>Balas sebuah dokumen dengan pesan kosong/apa pun dari akun userbot untuk mengunggahnya.</li>
+      </ol>
+      <p>File akan diunggah ke repositori <code>UserbotUploads</code> pada akun GitHub yang dipakai. Pesan bantuan email/password hanya tampil jika perintah <code>.upgh</code> benar-benar dikirim tanpa dua argumen yang diperlukan.</p>
+      <p class="note">Jangan membagikan kredensial di chat bersama. Gunakan personal access token GitHub bila akun Anda mewajibkan autentikasi token.</p>
+    </section>
+    <section id="developer">
+      <h2>5. Informasi coding</h2>
+      <p>Implementasi PMPermit berada di <code>PyroUbot/modules/pm_logs.py</code>. Konfigurasi disimpan per akun melalui variabel database: <code>PMPERMIT</code>, <code>PM_TEXT</code>, <code>PM_PIC</code>, dan <code>PM_LIMIT</code>.</p>
+      <pre># Pola handler command di modul
+@PY.UBOT("nama_perintah")
+async def handler(client, message):
+    await message.reply("Balasan")
+
+# Konfigurasi disimpan per userbot
+await set_vars(client.me.id, "NAMA_VARIABEL", "nilai")
+nilai = await get_vars(client.me.id, "NAMA_VARIABEL")</pre>
+      <p>Sesudah mengubah kode Python, periksa sintaks sebelum menjalankan ulang userbot:</p>
+      <pre>python -m compileall PyroUbot</pre>
+    </section>
+  </main>
+  <footer>NovusUserbot documentation · Simpan file ini sebagai halaman statis yang dapat dibuka langsung di browser.</footer>
+</body>
+</html>
