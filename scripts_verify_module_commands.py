@@ -8,7 +8,7 @@ missing=[]
 count=0
 for f in sorted(modules.glob('*.py')):
     txt=f.read_text(encoding='utf-8', errors='ignore')
-    cmds=sorted(set(c.strip() for c in pat.findall(txt) if c.strip() and ' ' not in c))
+    cmds=sorted({alias.strip() for raw in pat.findall(txt) for alias in raw.split('|') if alias.strip() and ' ' not in alias})
     for c in cmds:
         count+=1
         if f"**{c}**" not in usage:

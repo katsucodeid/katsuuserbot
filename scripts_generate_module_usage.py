@@ -8,15 +8,12 @@ REPO = ROOT
 MODULES = REPO / 'PyroUbot' / 'modules'
 OUT = REPO / 'docs' / 'modules-usage.md'
 
-DECORATOR_PATTERNS = [
-    re.compile(r"@PY\.(?:UBOT|CMD)\(\s*['\"]([^'\"]+)['\"]"),
-    re.compile(r"@PY\.INLINE\(\s*['\"]([^'\"]+)['\"]"),
-]
+DECORATOR_PATTERN = re.compile(r"@PY\.(?:UBOT|CMD|INLINE)\(\s*['\"]([^'\"]+)['\"]")
 
 def extract_commands(text: str) -> list[str]:
     cmds = []
-    for pat in DECORATOR_PATTERNS:
-        cmds.extend(pat.findall(text))
+    for raw in DECORATOR_PATTERN.findall(text):
+        cmds.extend(raw.split("|"))
     cleaned = []
     for c in cmds:
         c = c.strip()

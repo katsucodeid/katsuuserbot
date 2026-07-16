@@ -39,9 +39,14 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **delabsen** → contoh: `.<prefix>delabsen`
 
 ### `admin.py`
-- **kick|ban|mute|unmute|unban** → contoh: `.<prefix>kick|ban|mute|unmute|unban`
+- **ban** → contoh: `.<prefix>ban`
+- **kick** → contoh: `.<prefix>kick`
+- **lock** → contoh: `.<prefix>lock`
 - **locks** → contoh: `.<prefix>locks`
-- **lock|unlock** → contoh: `.<prefix>lock|unlock`
+- **mute** → contoh: `.<prefix>mute`
+- **unban** → contoh: `.<prefix>unban`
+- **unlock** → contoh: `.<prefix>unlock`
+- **unmute** → contoh: `.<prefix>unmute`
 - **zombies** → contoh: `.<prefix>zombies`
 
 ### `adzan.py`
@@ -117,7 +122,8 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **tank** → contoh: `.<prefix>tank`
 
 ### `anime.py`
-- **wall|waifu** → contoh: `.<prefix>wall|waifu`
+- **waifu** → contoh: `.<prefix>waifu`
+- **wall** → contoh: `.<prefix>wall`
 
 ### `anime2.py`
 - **anime** → contoh: `.<prefix>anime`
@@ -211,8 +217,10 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **^get_send** → contoh: `.<prefix>^get_send`
 - **addbl** → contoh: `.<prefix>addbl`
 - **autobc** → contoh: `.<prefix>autobc`
-- **bcfd|cfd** → contoh: `.<prefix>bcfd|cfd`
-- **bc|gikes** → contoh: `.<prefix>bc|gikes`
+- **bc** → contoh: `.<prefix>bc`
+- **bcfd** → contoh: `.<prefix>bcfd`
+- **cfd** → contoh: `.<prefix>cfd`
+- **gikes** → contoh: `.<prefix>gikes`
 - **listbl** → contoh: `.<prefix>listbl`
 - **rallbl** → contoh: `.<prefix>rallbl`
 - **send** → contoh: `.<prefix>send`
@@ -257,9 +265,12 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **cekagama** → contoh: `.<prefix>cekagama`
 
 ### `cekciri.py`
-- **cekkontol|cekkntl** → contoh: `.<prefix>cekkontol|cekkntl`
-- **cekmemek|cekmmk** → contoh: `.<prefix>cekmemek|cekmmk`
-- **ceksange|ceksagne** → contoh: `.<prefix>ceksange|ceksagne`
+- **cekkntl** → contoh: `.<prefix>cekkntl`
+- **cekkontol** → contoh: `.<prefix>cekkontol`
+- **cekmemek** → contoh: `.<prefix>cekmemek`
+- **cekmmk** → contoh: `.<prefix>cekmmk`
+- **ceksagne** → contoh: `.<prefix>ceksagne`
+- **ceksange** → contoh: `.<prefix>ceksange`
 
 ### `cekdompet.py`
 - **cdompet** → contoh: `.<prefix>cdompet`
@@ -268,7 +279,8 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **charta** → contoh: `.<prefix>charta`
 
 ### `cekid.py`
-- **id|cekid** → contoh: `.<prefix>id|cekid`
+- **cekid** → contoh: `.<prefix>cekid`
+- **id** → contoh: `.<prefix>id`
 
 ### `cekkctkn.py`
 - **cekcantik** → contoh: `.<prefix>cekcantik`
@@ -467,7 +479,8 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **gempa** → contoh: `.<prefix>gempa`
 
 ### `getpp (1).py`
-- **getpp|getprofile** → contoh: `.<prefix>getpp|getprofile`
+- **getpp** → contoh: `.<prefix>getpp`
+- **getprofile** → contoh: `.<prefix>getprofile`
 
 ### `gifsearch.py`
 - **gif** → contoh: `.<prefix>gif`
@@ -479,16 +492,20 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **ungmute** → contoh: `.<prefix>ungmute`
 
 ### `google.py`
-- **gg|google|googlesearch** → contoh: `.<prefix>gg|google|googlesearch`
+- **gg** → contoh: `.<prefix>gg`
+- **google** → contoh: `.<prefix>google`
+- **googlesearch** → contoh: `.<prefix>googlesearch`
 
 ### `gps.py`
-- **gps|maps** → contoh: `.<prefix>gps|maps`
+- **gps** → contoh: `.<prefix>gps`
+- **maps** → contoh: `.<prefix>maps`
 
 ### `guruai.py`
 - **guruai** → contoh: `.<prefix>guruai`
 
 ### `hade.py`
-- **remini|hd** → contoh: `.<prefix>remini|hd`
+- **hd** → contoh: `.<prefix>hd`
+- **remini** → contoh: `.<prefix>remini`
 
 ### `happymod.py`
 - **hmod** → contoh: `.<prefix>hmod`
@@ -535,7 +552,9 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 
 ### `language.py`
 - **^bot_language** → contoh: `.<prefix>^bot_language`
-- **lang|bahasa|setbotlang** → contoh: `.<prefix>lang|bahasa|setbotlang`
+- **bahasa** → contoh: `.<prefix>bahasa`
+- **lang** → contoh: `.<prefix>lang`
+- **setbotlang** → contoh: `.<prefix>setbotlang`
 
 ### `latukam.py`
 - **latukam** → contoh: `.<prefix>latukam`
@@ -552,11 +571,15 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 ### `luminai.py`
 - **lumin** → contoh: `.<prefix>lumin`
 
+### `lunaai.py`
+- **luna** → contoh: `.<prefix>luna`
+
 ### `lyrics.py`
 - **lyrics** → contoh: `.<prefix>lyrics`
 
 ### `mediafire.py`
-- **mediafire|mf** → contoh: `.<prefix>mediafire|mf`
+- **mediafire** → contoh: `.<prefix>mediafire`
+- **mf** → contoh: `.<prefix>mf`
 
 ### `meki.py`
 - **meki** → contoh: `.<prefix>meki`
@@ -574,10 +597,13 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 
 ### `notes.py`
 - **^get_notes** → contoh: `.<prefix>^get_notes`
-- **addnote|addcb** → contoh: `.<prefix>addnote|addcb`
-- **delnote|delcb** → contoh: `.<prefix>delnote|delcb`
+- **addcb** → contoh: `.<prefix>addcb`
+- **addnote** → contoh: `.<prefix>addnote`
+- **delcb** → contoh: `.<prefix>delcb`
+- **delnote** → contoh: `.<prefix>delnote`
 - **get** → contoh: `.<prefix>get`
-- **listnote|listcb** → contoh: `.<prefix>listnote|listcb`
+- **listcb** → contoh: `.<prefix>listcb`
+- **listnote** → contoh: `.<prefix>listnote`
 
 ### `nulis.py`
 - **nulis** → contoh: `.<prefix>nulis`
@@ -611,7 +637,9 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **health** → contoh: `.<prefix>health`
 - **invoice** → contoh: `.<prefix>invoice`
 - **obc** → contoh: `.<prefix>obc`
-- **ownercmd|ownermenu|ownerhelp** → contoh: `.<prefix>ownercmd|ownermenu|ownerhelp`
+- **ownercmd** → contoh: `.<prefix>ownercmd`
+- **ownerhelp** → contoh: `.<prefix>ownerhelp`
+- **ownermenu** → contoh: `.<prefix>ownermenu`
 - **ownerpanel** → contoh: `.<prefix>ownerpanel`
 - **ownersaran** → contoh: `.<prefix>ownersaran`
 - **securitycheck** → contoh: `.<prefix>securitycheck`
@@ -640,12 +668,15 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 
 ### `pm_logs.py`
 - **logs** → contoh: `.<prefix>logs`
-- **no|tolak** → contoh: `.<prefix>no|tolak`
-- **ok|terima** → contoh: `.<prefix>ok|terima`
-- **pm_pr** → contoh: `.<prefix>pm_pr`
+- **no** → contoh: `.<prefix>no` (balas/chat target)
+- **ok** → contoh: `.<prefix>ok` (balas/chat target)
 - **pmpermit** → contoh: `.<prefix>pmpermit on`
-- **pmtutorial|pmptutorial|pmtutor** → contoh: `.<prefix>pmtutorial|pmptutorial|pmtutor`
+- **pmptutorial** → contoh: `.<prefix>pmptutorial`
+- **pmtutor** → contoh: `.<prefix>pmtutor`
+- **pmtutorial** → contoh: `.<prefix>pmtutorial`
 - **setpm** → contoh: `.<prefix>setpm limit 5`
+- **terima** → contoh: `.<prefix>terima`
+- **tolak** → contoh: `.<prefix>tolak`
 
 ### `profiles.py`
 - **block** → contoh: `.<prefix>block`
@@ -697,7 +728,8 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **remind** → contoh: `.<prefix>remind`
 
 ### `remini.py`
-- **remini|hd** → contoh: `.<prefix>remini|hd`
+- **hd** → contoh: `.<prefix>hd`
+- **remini** → contoh: `.<prefix>remini`
 
 ### `removebg.py`
 - **rmbg** → contoh: `.<prefix>rmbg`
@@ -718,9 +750,10 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 
 ### `seller_tools.py`
 - **addprice** → contoh: `.<prefix>addprice`
+- **catalog** → contoh: `.<prefix>catalog`
 - **clearprice** → contoh: `.<prefix>clearprice`
 - **delprice** → contoh: `.<prefix>delprice`
-- **pricelist|catalog** → contoh: `.<prefix>pricelist|catalog`
+- **pricelist** → contoh: `.<prefix>pricelist`
 - **setcontact** → contoh: `.<prefix>setcontact`
 - **setpay** → contoh: `.<prefix>setpay`
 - **setstore** → contoh: `.<prefix>setstore`
@@ -747,13 +780,15 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **stopspam** → contoh: `.<prefix>stopspam`
 
 ### `spamg2.py`
-- **addspm|delspm** → contoh: `.<prefix>addspm|delspm`
+- **addspm** → contoh: `.<prefix>addspm`
+- **delspm** → contoh: `.<prefix>delspm`
 - **listspm** → contoh: `.<prefix>listspm`
 - **sdspm** → contoh: `.<prefix>sdspm`
 - **stdspm** → contoh: `.<prefix>stdspm`
 
 ### `spamgdb.py`
-- **addspam|delspam** → contoh: `.<prefix>addspam|delspam`
+- **addspam** → contoh: `.<prefix>addspam`
+- **delspam** → contoh: `.<prefix>delspam`
 - **spamdb** → contoh: `.<prefix>spamdb`
 - **spamlist** → contoh: `.<prefix>spamlist`
 - **stspam** → contoh: `.<prefix>stspam`
@@ -876,16 +911,20 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **tt** → contoh: `.<prefix>tt`
 
 ### `tiktoksearch.py`
-- **tiktoksearch|tts|ttsearch** → contoh: `.<prefix>tiktoksearch|tts|ttsearch`
+- **tiktoksearch** → contoh: `.<prefix>tiktoksearch`
+- **tts** → contoh: `.<prefix>tts`
+- **ttsearch** → contoh: `.<prefix>ttsearch`
 
 ### `tomediaf.py`
-- **tomediaf|tm** → contoh: `.<prefix>tomediaf|tm`
+- **tm** → contoh: `.<prefix>tm`
+- **tomediaf** → contoh: `.<prefix>tomediaf`
 
 ### `topcmd.py`
 - **top** → contoh: `.<prefix>top`
 
 ### `tourl.py`
-- **tourl|tg** → contoh: `.<prefix>tourl|tg`
+- **tg** → contoh: `.<prefix>tg`
+- **tourl** → contoh: `.<prefix>tourl`
 
 ### `toxic.py`
 - **gembel** → contoh: `.<prefix>gembel`
@@ -958,7 +997,8 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **whatmusic** → contoh: `.<prefix>whatmusic`
 
 ### `wikipedia.py`
-- **wiki|wikipedia** → contoh: `.<prefix>wiki|wikipedia`
+- **wiki** → contoh: `.<prefix>wiki`
+- **wikipedia** → contoh: `.<prefix>wikipedia`
 
 ### `xnxx.py`
 - **xn** → contoh: `.<prefix>xn`
