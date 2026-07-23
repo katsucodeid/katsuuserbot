@@ -85,6 +85,9 @@ async def expiredUserbots():
                         # Use a timeout to prevent hanging on a single user
                         async def process_user():
                             try:
+                                if await is_unlimited_expired(user_id):
+                                    return
+
                                 exp_date = await get_expired_date(user_id)
                                 
                                 # Force cleanup if expiry is missing

@@ -210,7 +210,15 @@ class PY:
         async def function(client, message):
             ultra_users = await get_list_from_vars(bot.me.id, "ULTRA_PREM")
             admin_id = await get_list_from_vars(bot.me.id, "ADMIN_USERS")
-            if client.me.id != OWNER_ID and client.me.id not in admin_id and client.me.id not in ultra_users:
+            user = message.from_user
+            user_id = user.id if user else client.me.id
+            if (
+                OWNER_ID not in {client.me.id, user_id}
+                and client.me.id not in admin_id
+                and user_id not in admin_id
+                and client.me.id not in ultra_users
+                and user_id not in ultra_users
+            ):
                 return await message.reply_text("<emoji id=6113891550788324241>❌</emoji>sorry ! this acces only for [SuperUltra]")
             return await func(client, message)
 

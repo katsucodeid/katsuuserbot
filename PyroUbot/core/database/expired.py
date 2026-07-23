@@ -37,6 +37,20 @@ async def rem_expired_date(user_id: int):
         {"_id": user_id}, {"$unset": {"expire_date": ""}}, upsert=True
     )
 
+async def set_unlimited_expired(user_id: int):
+    await userEXP.users.update_one(
+        {"_id": user_id}, {"$set": {"unlimited_expired": True}, "$unset": {"expire_date": ""}}, upsert=True
+    )
+
+async def rem_unlimited_expired(user_id: int):
+    await userEXP.users.update_one(
+        {"_id": user_id}, {"$unset": {"unlimited_expired": ""}}, upsert=True
+    )
+
+async def is_unlimited_expired(user_id: int):
+    user = await userEXP.users.find_one({"_id": user_id})
+    return bool(user and user.get("unlimited_expired"))
+
 # Fungsi check_if_already_tried menggunakan database
 async def check_if_already_tried(user_id):
     """Check if user has already used free trial using database"""
@@ -52,6 +66,9 @@ async def check_expired_users():
         # [PERBAIKAN] Hapus cek 'if user_id in free_trial_users'
         # Sekarang ini akan memeriksa SEMUA pengguna di PREM_USERS
         
+        if await is_unlimited_expired(user_id):
+            continue
+
         expired_date = await get_expired_date(user_id)
         if not expired_date or expired_date < datetime.now():
             # Hapus dari daftar premium

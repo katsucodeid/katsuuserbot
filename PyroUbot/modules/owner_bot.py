@@ -776,3 +776,127 @@ async def _(client, message):
     await msg.edit(
         f"✅ cheat berhasil: [{target.first_name}](tg://user?id={target.id}) sekarang ultra premium selama {bulan} bulan."
     )
+
+async def _format_expired_status(user_id):
+    if await is_unlimited_expired(user_id):
+        return "Unlimited"
+    exp = await get_expired_date(user_id)
+    return exp.strftime("%d-%m-%Y") if exp else "Nonaktif"
+
+
+async def _manage_unlimited_expired(client, message, enable=True):
+    actor = message.from_user
+    if not actor or not await _can_manage_premium(actor.id):
+        return
+
+    msg = await message.reply("sedang memproses...")
+    user_id = await extract_user(message)
+    if not user_id:
+        command = "setunlimited" if enable else "remunlimited"
+        return await msg.edit(f"format: <code>{command} user_id/username</code>")
+
+    try:
+        target = await client.get_users(user_id)
+    except Exception as error:
+        return await msg.edit(str(error))
+
+    if enable:
+        await set_unlimited_expired(target.id)
+        await add_to_vars(bot.me.id, "PREM_USERS", target.id)
+        status = "masa aktif unlimited berhasil diberikan"
+    else:
+        await rem_unlimited_expired(target.id)
+        status = "status masa aktif unlimited berhasil dicabut"
+
+    return await msg.edit(
+        f"✅ {status}\n"
+        f"👤 user: <a href=tg://user?id={target.id}>{target.first_name} {target.last_name or ''}</a>\n"
+        f"🆔 id: <code>{target.id}</code>\n"
+        f"⏳ expired: <b>{await _format_expired_status(target.id)}</b>"
+    )
+
+
+@PY.BOT("setunlimited")
+@PY.UBOT("setunlimited")
+async def _(client, message):
+    return await _manage_unlimited_expired(client, message, True)
+
+
+@PY.BOT("remunlimited")
+@PY.UBOT("remunlimited")
+async def _(client, message):
+    return await _manage_unlimited_expired(client, message, False)
+
+
+@PY.BOT("getunlimited")
+@PY.UBOT("getunlimited")
+async def _(client, message):
+    actor = message.from_user
+    if not actor or not await _can_manage_premium(actor.id):
+        return
+
+    msg = await message.reply("sedang memproses...")
+    premium_users = await get_list_from_vars(bot.me.id, "PREM_USERS") or []
+    ultra_users = await get_list_from_vars(bot.me.id, "ULTRA_PREM") or []
+    ids = []
+    for user_id in premium_users + ultra_users:
+        if user_id not in ids and await is_unlimited_expired(int(user_id)):
+            ids.append(user_id)
+
+    if not ids:
+        return await msg.edit("daftar user unlimited kosong")
+
+    lines = []
+    for index, user_id in enumerate(ids, start=1):
+        try:
+            target = await client.get_users(int(user_id))
+            lines.append(f"{index}. <a href=tg://user?id={target.id}>{target.first_name} {target.last_name or ''}</a> | <code>{target.id}</code>")
+        except Exception:
+            lines.append(f"{index}. <code>{user_id}</code>")
+
+    return await msg.edit("📋 daftar user unlimited:\n\n" + "\n".join(lines))
+
+
+@PY.BOT("perintah", filters.private)
+async def _(client, message):
+    actor = message.from_user
+    if not actor or not await _can_manage_premium(actor.id):
+        return
+
+    text = """
+<blockquote><b>📚 DAFTAR PERINTAH ADMIN / OWNER / RESELLER</b></blockquote>
+
+<b>👑 Owner</b>
+• <code>/addadmin user_id</code> - tambah admin
+• <code>/unadmin user_id</code> - cabut admin
+• <code>/getadmin</code> - daftar admin
+• <code>/seles user_id</code> - tambah reseller
+• <code>/unseles user_id</code> - cabut reseller
+• <code>/getseles</code> - daftar reseller
+• <code>/restart</code>, <code>/control</code>, <code>/getubot</code> - kontrol bot
+
+<b>🛡 Admin / Reseller</b>
+• <code>/prem user_id [bulan]</code> - tambah premium
+• <code>/unprem user_id</code> - cabut premium
+• <code>/getprem</code> - daftar premium
+• <code>/time user_id hari</code> - ubah masa aktif
+• <code>/cek user_id</code> - cek status user
+• <code>/setunlimited user_id</code> - berikan masa aktif unlimited
+• <code>/remunlimited user_id</code> - cabut masa aktif unlimited
+• <code>/getunlimited</code> - daftar user unlimited
+
+<b>🚀 Ultra Premium</b>
+• <code>/addultra user_id</code> - tambah ultra premium
+• <code>/rmultra user_id</code> - cabut ultra premium
+• <code>/getultra</code> - daftar ultra premium
+• <code>/ultra add user_id [bulan]</code> - tambah ultra dengan durasi
+• <code>/ultra del user_id</code> - hapus ultra
+• <code>/ultra down user_id</code> - turunkan ke premium
+• <code>/ultra info user_id</code> - cek status ultra
+• <code>/downgradeultra user_id</code> - downgrade ultra
+
+<b>ℹ️ Catatan</b>
+Perintah ini hanya merespons di private chat bot dan hanya untuk owner, admin, atau reseller terdaftar.
+</blockquote>
+"""
+    return await message.reply_text(text)
