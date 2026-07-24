@@ -571,12 +571,20 @@ async def _(client, callback_query):
 @PY.CALLBACK("cek_masa_aktif")
 async def _(client, callback_query):
     user_id = int(callback_query.data.split()[1])
+
+    if await is_unlimited_expired(user_id):
+        return await callback_query.answer("✮ ᴍᴀsᴀ ᴀᴋᴛɪғ sᴇʟᴀᴍᴀɴʏᴀ", True)
+
     expired = await get_expired_date(user_id)
-    try:
-        xxxx = (expired - datetime.now()).days
-        return await callback_query.answer(f"✮ ᴛɪɴɢɢᴀʟ {xxxx} ʜᴀʀɪ ʟᴀɢɪ", True)
-    except:
+    if not expired:
         return await callback_query.answer("✮ sᴜᴅᴀʜ ᴛɪᴅᴀᴋ ᴀᴋᴛɪғ", True)
+
+    now = datetime.now(expired.tzinfo) if expired.tzinfo else datetime.now()
+    remaining_days = (expired - now).days
+    if remaining_days < 0:
+        return await callback_query.answer("✮ sᴜᴅᴀʜ ᴛɪᴅᴀᴋ ᴀᴋᴛɪғ", True)
+
+    return await callback_query.answer(f"✮ ᴛɪɴɢɢᴀʟ {remaining_days} ʜᴀʀɪ ʟᴀɢɪ", True)
 
 @PY.CALLBACK("del_ubot")
 async def _(client, callback_query):
