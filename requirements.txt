@@ -20,12 +20,10 @@ uvloop
 pySmartDL
 html2text
 removebg
-pySmartDL
 aiofiles==24.1.0
 aiohttp==3.13.1
 aiosignal==1.4.0
 gpytranslate
-httpx[http2]
 gtts
 youtube-search-python
 pymongo
@@ -33,7 +31,6 @@ yt-dlp
 wget
 python-dateutil
 emoji
-python-dotenv
 ntgcalls
 numpy==2.2.6
 opencv-python-headless==4.12.0.88
