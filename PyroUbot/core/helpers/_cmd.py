@@ -8,9 +8,15 @@ from PyroUbot.config import DEVS
 from .emoji import *
 
 async def if_sudo(_, client, message):
-    is_user = message.from_user if message.from_user else message.sender_chat
-    is_self = bool(message.from_user and message.from_user.is_self or getattr(message, "outgoing", False))
-    return is_user.id in is_self
+    user = message.from_user or message.sender_chat
+    if not user:
+        return False
+
+    if getattr(message, "outgoing", False) or getattr(user, "is_self", False):
+        return True
+
+    sudo_users = await get_list_from_vars(client.me.id, "SUDO_USER", "ID_NYA") or []
+    return user.id in [int(user_id) for user_id in sudo_users]
 
 class PY:
     @staticmethod
@@ -136,7 +142,7 @@ class PY:
     @staticmethod
     def UBOT(command=None, filter=None):
         # Support dua mode:
-        # 1) @PY.UBOT("cmd") -> command prefix handler (default filters.me)
+        # 1) @PY.UBOT("cmd") -> command prefix handler (default self/sudo filter)
         # 2) @PY.UBOT(filters.xxx) -> raw filter handler (tanpa command parsing)
         if not isinstance(command, str):
             raw_filter = command if command is not None else filters.me
@@ -153,7 +159,7 @@ class PY:
             return decorator
 
         if filter is None:
-            filter = filters.me
+            filter = filters.create(if_sudo)
 
         def decorator(func):
             @ubot.on_message(ubot.cmd_prefix(command) & filter)
