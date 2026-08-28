@@ -11,7 +11,8 @@ __HELP__ = """
 ᚗ <code>{0}babi</code>
 ᚗ <code>{0}anjing</code>
 ᚗ <code>{0}bernyanyi</code>
-ᚗ <code>{0}santet</code></b></blockquote>
+ᚗ <code>{0}santet</code>
+ᚗ <code>{0}pelet</code></b></blockquote>
 """
 
 @PY.UBOT("tank")
@@ -85,313 +86,131 @@ async def _(client, message):
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
 
 
-@PY.UBOT("santet")
-async def _(client, message):
-    typew = await message.edit("`Mengaktifkan Perintah Santet Online....`")
+
+PROGRESS_FRAMES = [
+    "▎",
+    "▍",
+    "▌",
+    "▊",
+    "▉",
+    "█",
+    "█▎",
+    "█▍",
+    "█▌",
+    "█▊",
+    "█▉",
+    "██",
+    "██▎",
+    "██▍",
+    "██▌",
+    "██▊",
+    "██▉",
+    "███",
+    "███▎",
+    "███▍",
+    "███▌",
+    "███▊",
+    "███▉",
+    "████",
+    "████▎",
+    "████▍",
+    "████▌",
+    "████▊",
+    "████▉",
+    "█████",
+    "█████▎",
+    "█████▍",
+    "█████▌",
+    "█████▊",
+    "█████▉",
+    "██████",
+    "██████▎",
+    "██████▍",
+    "██████▌",
+    "██████▊",
+    "██████▉",
+    "███████",
+    "███████▎",
+    "███████▍",
+    "███████▌",
+    "███████▊",
+    "███████▉",
+    "████████",
+    "████████▎",
+    "████████▍",
+    "████████▌",
+    "████████▊",
+    "████████▉",
+    "█████████",
+    "█████████▎",
+    "█████████▍",
+    "█████████▌",
+    "█████████▊",
+    "█████████▉",
+    "██████████",
+    "██████████▎",
+    "██████████▍",
+    "██████████▌",
+    "██████████▊",
+    "██████████▉",
+    "███████████",
+    "███████████▎",
+    "███████████▍",
+    "███████████▌",
+    "███████████▊",
+    "███████████▉",
+    "████████████",
+    "████████████▎",
+    "████████████▍",
+    "████████████▌",
+    "████████████▊",
+    "████████████▉",
+    "█████████████",
+    "█████████████▎",
+    "█████████████▍",
+    "█████████████▌",
+    "█████████████▊",
+    "█████████████▉",
+    "██████████████",
+    "██████████████▎",
+    "██████████████▍",
+    "██████████████▌",
+    "██████████████▊",
+    "██████████████▉",
+    "███████████████",
+    "███████████████▎",
+    "███████████████▍",
+    "███████████████▌",
+    "███████████████▊",
+    "███████████████▉",
+    "████████████████",
+    "████████████████▎",
+    "████████████████▍",
+    "████████████████▌",
+    "████████████████▌",
+]
+
+
+async def pelet_santet_animation(message, command, action, result):
+    typew = await message.edit(f"`Mengaktifkan Perintah {command} Online....`")
     sleep(2)
     await typew.edit("`Mencari Nama Orang Ini...`")
     sleep(1)
-    await typew.edit("`Santet Online Segera Dilakukan`")
+    await typew.edit(f"`{action} Online Segera Dilakukan`")
     sleep(1)
     await typew.edit("0%")
-    number = 1
-    await typew.edit(str(number) + "%   ▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   █████████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ██████████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████████▊")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ███████████████▉")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████████")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████████▎")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████████▍")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████████▌")
-    number += 1
-    sleep(0.03)
-    await typew.edit(str(number) + "%   ████████████████▌")
+    for number, frame in enumerate(PROGRESS_FRAMES, start=1):
+        await typew.edit(f"{number}%   {frame}")
+        sleep(0.03)
     sleep(1)
-    await typew.edit("`Target Berhasil Tersantet Online 🥴`")
+    await typew.edit(f"`Target Berhasil {result} Online 🥴`")
+
+
+@PY.UBOT("santet")
+async def _(client, message):
+    await pelet_santet_animation(message, "Santet", "Santet", "Tersantet")
+
+
+@PY.UBOT("pelet")
+async def _(client, message):
+    await pelet_santet_animation(message, "Pelet", "Pelet", "Terpelet")

@@ -119,6 +119,7 @@ Dokumen ini dibuat otomatis dari decorator command di folder `PyroUbot/modules`.
 - **babi** → contoh: `.<prefix>babi`
 - **bernyanyi** → contoh: `.<prefix>bernyanyi`
 - **santet** → contoh: `.<prefix>santet`
+- **pelet** → contoh: `.<prefix>pelet`
 - **tank** → contoh: `.<prefix>tank`
 
 ### `anime.py`
