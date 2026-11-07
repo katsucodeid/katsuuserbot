@@ -64,28 +64,29 @@ class MSG:
 <u>{translate_text(language, 'start_instruction')}</u></blockquote>
 """
 
-    async def TEXT_PAYMENT(harga, total, bulan):
+    async def TEXT_PAYMENT(harga, total, bulan, user_id=None):
         owner_link = await get_owner_link()
+        language = await ubot.get_language(user_id, scope="user") if user_id else "id"
         harga_amount = int(harga) if int(harga) >= 1000 else int(harga) * 1000
         total_amount = int(total) if int(total) >= 1000 else int(total) * 1000
         harga_text = f"Rp{harga_amount:,}".replace(",", ".")
         total_text = f"Rp{total_amount:,}".replace(",", ".")
         return f"""
-<blockquote><b>💬 sɪʟᴀʜᴋᴀɴ ᴍᴇʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴛᴇʀʟᴇʙɪʜ ᴅᴀʜᴜʟᴜ</b>
+<blockquote><b>💬 {translate_text(language, "payment_title")}</b>
 
-<b>🎟️ ʜᴀʀɢᴀ ᴘᴇʀʙᴜʟᴀɴ: {harga_text}</b>
+<b>🎟️ {translate_text(language, "payment_monthly_price", price=harga_text)}</b>
 
-<b>💳 ᴍᴏᴛᴏᴅᴇ ᴘᴇᴍʙᴀʏᴀʀᴀɴ:</b>
+<b>💳 {translate_text(language, "payment_methods")}:</b>
  <b>├ QRIS :<a href=https://novus.web.id/support>Lihat Disini</a></b>
  <b>├ GOPAY: <code> 081398871823 </code> </b>
  <b>└ DANA: <code> 081398871823 </code> </b>
  
-<b>🔖 ᴛᴏᴛᴀʟ ʜᴀʀɢᴀ: {total_text}</b>
-<b>🗓️ ᴛᴏᴛᴀʟ ʙᴜʟᴀɴ: {bulan}</b> 
+<b>🔖 {translate_text(language, "payment_total_price", price=total_text)}</b>
+<b>🗓️ {translate_text(language, "payment_total_months", months=bulan)}</b> 
 
 OWNER BOT : {owner_link}
 
-<b>🛍 ᴋʟɪᴋ ᴛᴏᴍʙᴏʟ ᴋᴏɴꜰɪʀᴍᴀsɪ ᴜɴᴛᴜᴋ ᴍᴇʟᴀɴᴊᴜᴛᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ</b></blockquote>
+<b>🛍 {translate_text(language, "payment_confirm")}</b></blockquote>
 """
 
     async def UBOT(count):
@@ -95,7 +96,7 @@ OWNER BOT : {owner_link}
 <b> ╰〢ᴜsᴇʀ ɪᴅ </b> <code>{ubot._ubot[int(count)].me.id}</code></blockquote>
 """
 
-    async def POLICY():
+    async def POLICY(user_id=None):
         owner_link = await get_owner_link()
-        return f""" <blockquote><b>ᴊɪᴋᴀ ᴀᴅᴀ ᴋᴇɴᴅᴀʟᴀ sɪʟᴀʜᴋᴀɴ ʜᴜʙᴜɴɢɪ  {owner_link}</b></blockquote>
-"""
+        language = await ubot.get_language(user_id, scope="user") if user_id else "id"
+        return f"""<blockquote><b>{translate_text(language, "policy_contact_owner", owner_link=owner_link)}</b></blockquote>"""
