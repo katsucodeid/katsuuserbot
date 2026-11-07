@@ -550,7 +550,7 @@ async def _(client, message):
 async def _(client, callback_query):
     await bot.send_message(
         callback_query.from_user.id,
-        await MSG.UBOT(0),
+        await MSG.UBOT(0, language),
         reply_markup=InlineKeyboardMarkup(BTN.UBOT(ubot._ubot[0].me.id, 0, language=language)),
     )
 
@@ -600,14 +600,14 @@ async def _(client, callback_query):
                 _t(language, "userbot_deleted", user_id=get_mention), True
             )
             await callback_query.edit_message_text(
-                await MSG.UBOT(0),
+                await MSG.UBOT(0, language),
                 reply_markup=InlineKeyboardMarkup(
                     BTN.UBOT(ubot._ubot[0].me.id, 0)
                 ),
             )
             await bot.send_message(
                 X.me.id,
-                MSG.EXP_MSG_UBOT(X),
+                MSG.EXP_MSG_UBOT(X, language),
                 reply_markup=InlineKeyboardMarkup(BTN.EXP_UBOT()),
             )
 
@@ -628,7 +628,7 @@ async def _(client, callback_query):
         else:
             count -= 1
     await callback_query.edit_message_text(
-        await MSG.UBOT(count),
+        await MSG.UBOT(count, language),
         reply_markup=InlineKeyboardMarkup(
             BTN.UBOT(ubot._ubot[count].me.id, count, language=language)
         ),
