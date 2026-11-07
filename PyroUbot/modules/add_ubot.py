@@ -599,7 +599,7 @@ async def _(client, callback_query):
             await bot.send_message(
                 X.me.id,
                 MSG.EXP_MSG_UBOT(X, language),
-                reply_markup=InlineKeyboardMarkup(BTN.EXP_UBOT()),
+                reply_markup=InlineKeyboardMarkup(BTN.EXP_UBOT(language)),
             )
 
     
