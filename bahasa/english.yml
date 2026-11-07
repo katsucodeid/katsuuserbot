@@ -431,3 +431,5 @@ translations:
   btn_delete_userbot: "Remove from database"
   btn_check_expiry: "Check expiration"
   btn_approve: "Approve"
+  help_lunaai: "\\n<blockquote><b>⦪ LUNA AI HELP ⦫\\n\\nCommand: <code>{0}luna</code> [question]\\nDescription: Ask Luna AI for help with programming, code explanations, debugging, planning, and project work powered by Gemini Pro.</b></blockquote>\\n"
+  help_seller_tools: "\\n<blockquote><b>Telegram Seller Tools\\n\\n<code>{0}setstore [store name]</code>\\n  Set your store name.\\n\\n<code>{0}setpay [payment methods]</code>\\n  Configure accepted payment methods, such as DANA, OVO, or QRIS.\\n\\n<code>{0}setcontact [contact]</code>\\n  Set the admin or customer-support contact.\\n\\n<code>{0}addprice [product] | [price] | [description]</code>\\n  Add an item to your price list.\\n\\n<code>{0}delprice [item number]</code>\\n  Remove an item by its number.\\n\\n<code>{0}clearprice</code>\\n  Clear all price-list items.\\n\\n<code>{0}pricelist</code>\\n  Display a price list ready to share with customers.\\n\\n<code>{0}catalog</code>\\n  Alias for <code>pricelist</code>.\\n</blockquote>\\n"
