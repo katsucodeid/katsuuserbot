@@ -319,9 +319,9 @@ async def _(client, callback_query):
     except ApiIdInvalid as AID:
         await get_otp.delete()
         return await bot.send_message(user_id, AID)
-    except PhoneNumberInvalid as PNI:
+    except PhoneNumberInvalid:
         await get_otp.delete()
-        return await bot.send_message(user_id, PNI)
+        return await bot.send_message(user_id, _t(language, "userbot_phone_invalid"))
     except PhoneNumberFlood as PNF:
         await get_otp.delete()
         return await bot.send_message(user_id, PNF)
@@ -346,11 +346,7 @@ async def _(client, callback_query):
         await get_otp.delete()
         otp = await bot.ask(
             user_id,
-            (
-                "<b>✮ sɪʟᴀᴋᴀɴ ᴘᴇʀɪᴋsᴀ ᴋᴏᴅᴇ ᴏᴛᴘ ᴅᴀʀɪ ᴀᴋᴜɴ ʀᴇꜱᴍɪ ᴛᴇʟᴇɢʀᴀᴍ. ᴋɪʀɪᴍ ᴋᴏᴅᴇ ᴏᴛᴘ ᴋᴇ sɪɴɪ sᴇᴛᴇʟᴀʜ ᴍᴇᴍʙᴀᴄᴀ ꜰᴏʀᴍᴀᴛ ᴅɪ ʙᴀᴡᴀʜ ɪɴɪ.</b>\n"
-                "\n✮ ᴊɪᴋᴀ ᴋᴏᴅᴇ ᴏᴛᴘ ᴀᴅᴀʟᴀʜ <ᴄᴏᴅᴇ>12345</ᴄᴏᴅᴇ> ᴛᴏʟᴏɴɢ <b>[ ᴛᴀᴍʙᴀʜᴋᴀɴ sᴘᴀsɪ ]</b> ᴋɪʀɪᴍᴋᴀɴ sᴇᴘᴇʀᴛɪ ɪɴɪ <code>1 2 3 4 5</code>\n"
-                "\n<b>✮ ɢᴜɴᴀᴋᴀɴ /cancel ᴜɴᴛᴜᴋ ᴍᴇᴍʙᴀᴛᴀʟᴋᴀɴ ᴘʀᴏsᴇs ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ</b>"
-            ),
+            _t(language, "userbot_otp_prompt"),
             timeout=300,
         )
     except asyncio.TimeoutError:
@@ -364,10 +360,10 @@ async def _(client, callback_query):
             code.phone_code_hash,
             phone_code=" ".join(str(otp_code)),
         )
-    except PhoneCodeInvalid as PCI:
-        return await bot.send_message(user_id, PCI)
-    except PhoneCodeExpired as PCE:
-        return await bot.send_message(user_id, PCE)
+    except PhoneCodeInvalid:
+        return await bot.send_message(user_id, _t(language, "userbot_code_invalid"))
+    except PhoneCodeExpired:
+        return await bot.send_message(user_id, _t(language, "userbot_code_expired"))
     except BadRequest as error:
         return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
     except SessionPasswordNeeded:
@@ -384,8 +380,8 @@ async def _(client, callback_query):
         new_code = two_step_code.text
         try:
             await new_client.check_password(new_code)
-        except Exception as error:
-            return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
+        except Exception:
+            return await bot.send_message(user_id, _t(language, "userbot_password_invalid"))
     session_string = await new_client.export_session_string()
     await new_client.disconnect()
     new_client.storage.session_string = session_string
@@ -412,7 +408,7 @@ async def _(client, callback_query):
         importlib.reload(importlib.import_module(f"PyroUbot.modules.{mod}"))
     SH = await ubot.get_prefix(new_client.me.id)
     buttons = [
-            [InlineKeyboardButton("ᴋᴇᴍʙᴀʟɪ", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
     text_done = f"""
 <blockquote><b>✮ ʙᴇʀʜᴀꜱɪʟ ᴅɪᴀᴋᴛɪꜰᴋᴀɴ
