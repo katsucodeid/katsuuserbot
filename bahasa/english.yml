@@ -484,3 +484,5 @@ translations:
   userbot_expired_message: "Your userbot access has expired."
   userbot_list_title: "Userbot {current} of {total}"
   userbot_user_id_label: "User ID:"
+  userbot_upgrade_premium: "Upgrade from Premium to Ultra Premium"
+  userbot_upgrade_ultra: "Upgrade to Ultra Premium"
