@@ -8,10 +8,6 @@ LANGUAGE_DIR = Path(__file__).resolve().parents[3] / "bahasa"
 LANGUAGE_FILES = {
     "id": "indonesia.yml",
     "en": "english.yml",
-    "ja": "jepang.yml",
-    "ko": "korea.yml",
-    "es": "spanyol.yml",
-    "ar": "arab.yml",
 }
 
 COMMON_TRANSLATIONS = {
@@ -376,10 +372,6 @@ COMMON_TRANSLATIONS["ar"] = {
 LANGUAGE_META = {
     "id": {"name": "Bahasa Indonesia", "native": "Bahasa Indonesia", "flag": "🇮🇩", "aliases": ["indonesia", "indonesian", "bahasa", "idonesia"]},
     "en": {"name": "English", "native": "English", "flag": "🇬🇧", "aliases": ["english", "inggris"]},
-    "ja": {"name": "Japanese", "native": "日本語", "flag": "🇯🇵", "aliases": ["jepang", "japanese"]},
-    "ko": {"name": "Korean", "native": "한국어", "flag": "🇰🇷", "aliases": ["korea", "korean"]},
-    "es": {"name": "Spanish", "native": "Español", "flag": "🇪🇸", "aliases": ["spanish", "spanyol", "espanol", "español"]},
-    "ar": {"name": "Arabic", "native": "العربية", "flag": "🇸🇦", "aliases": ["arabic", "arab"]},
 }
 
 FALLBACK_LANGUAGE_DATA = {}
