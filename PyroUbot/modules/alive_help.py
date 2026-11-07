@@ -103,7 +103,7 @@ async def _(client, inline_query):
 ᚗ {translate_text(language, 'alive_peer_users')}: {users} users
 ᚗ {translate_text(language, 'alive_peer_group')}: {group} group
 ᚗ {translate_text(language, 'alive_start_uptime')}: {uptime}</blockquote>
-        <blockquote><b>ɴ ᴏ x ᴛ ɪ ᴄ ᴧ   ᴄ ᴏ ᴅ ᴇ</b></blockquote>
+        <blockquote><b>ᴋ ᴧ ᴛ ꜱ ᴜ   ᴄ ᴏ ᴅ ᴇ</b></blockquote>
 """
             await client.answer_inline_query(
                 inline_query.id,
@@ -289,7 +289,7 @@ async def help_callback(client, callback_query):
             )
         await callback_query.edit_message_text(
             text=text 
-            + '\n<blockquote><b>ɴ ᴏ x ᴛ ɪ ᴄ ᴧ   ᴄ ᴏ ᴅ ᴇ</a> </b></blockquote>',
+            + '\n<blockquote><bᴋ ᴧ ᴛ ꜱ ᴜ   ᴄ ᴏ ᴅ ᴇ</a> </b></blockquote>',
             reply_markup=InlineKeyboardMarkup(button),
             disable_web_page_preview=True,
         )
