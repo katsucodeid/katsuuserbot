@@ -145,13 +145,7 @@ async def _(client, callback_query):
             [InlineKeyboardButton("ᴋᴇᴍʙᴀʟɪ", callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
-            f"""
-<blockquote><b><b>☫ ᴛɪᴅᴀᴋ ʙɪsᴀ ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ!</b>
-
-<b>☫ ᴋᴀʀᴇɴᴀ ᴍᴀᴋsɪᴍᴀʟ ᴜsᴇʀʙᴏᴛ ᴀᴅᴀʟᴀʜ {Fonts.smallcap(str(len(ubot._ubot)))} ᴛᴇʟᴀʜ ᴛᴇʀᴄᴀᴘᴀɪ</b>
-
-<blockquote><b>☫ sɪʟᴀʜᴋᴀɴ ʜᴜʙᴜɴɢɪ owner</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_limit_reached', count=len(ubot._ubot))}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -160,9 +154,7 @@ async def _(client, callback_query):
     else:
         buttons = [[InlineKeyboardButton(_t(language, "btn_continue"), callback_data="buat_ubot")]]
         return await callback_query.edit_message_text(
-            """
-<blockquote><b>⌭ ᴀɴᴅᴀ ᴛᴇʟᴀʜ ᴍᴇᴍʙᴇʟɪ ᴜꜱᴇʀʙᴏᴛ ꜱɪʟᴀʜᴋᴀɴ ᴘᴇɴᴄᴇᴛ ᴛᴏᴍʙᴏʟ ʟᴀɴᴊᴜᴛᴋᴀɴ ᴜɴᴛᴜᴋ ᴍᴇᴍʙᴜᴀᴛ ᴜꜱᴇʀʙᴏᴛ</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_purchase_ready')}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -171,6 +163,7 @@ async def _(client, callback_query):
 @PY.CALLBACK("status")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     if user_id in ubot._get_my_id:
         buttons = [
             [InlineKeyboardButton("ᴋᴇᴍʙᴀʟɪ", callback_data=f"home {user_id}")],
@@ -308,6 +301,7 @@ async def _(client, callback_query):
 @PY.CALLBACK("add_ubot")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     await callback_query.message.delete()
     try:
         phone = await bot.ask(
