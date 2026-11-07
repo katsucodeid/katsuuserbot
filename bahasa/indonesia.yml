@@ -436,3 +436,8 @@ translations:
   payment_confirmed: "Pembayaran <code>{order_id}</code> berhasil. Akses akun Anda kini sudah aktif."
   pending_invoices_title: "<b>Daftar invoice Pakasir yang masih tertunda:</b>"
   btn_pay_now: "Lanjutkan pembayaran"
+  payment_ultra_success: "⚡️ <b>Pembelian atau peningkatan Ultra Premium berhasil.</b>\n\nAkun Anda sekarang berstatus Ultra Premium selama <b>{months} bulan</b>."
+  payment_premium_success: "<blockquote><b>✅ Pembayaran Anda telah dikonfirmasi.</b>\n\n<b>Sekarang Anda sudah dapat membuat userbot.</b></blockquote>"
+  payment_rejected: "<b>❌ Pembayaran Anda belum dapat disetujui.</b>\n\n<b>Silakan kirim bukti pembayaran yang valid dan coba kembali.</b>"
+  owner_confirmed_ultra: "✅ {name} berhasil ditingkatkan menjadi ULTRA PREMIUM selama {months} bulan."
+  owner_confirmed_premium: "✅ {name} berhasil ditambahkan sebagai anggota Premium selama {months} bulan."
