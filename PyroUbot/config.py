@@ -38,7 +38,7 @@ MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 
 LOGS_MAKER_UBOT = _get_int_env("LOGS_MAKER_UBOT")
 
-PAKASIR_SLUG = os.getenv("PAKASIR_SLUG", "novus")
+PAKASIR_SLUG = os.getenv("PAKASIR_SLUG", "katsucode")
 
 PAKASIR_API_KEY = os.getenv("PAKASIR_API_KEY", "")
 
