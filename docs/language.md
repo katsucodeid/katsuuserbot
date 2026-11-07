@@ -19,7 +19,7 @@ Send `.lang` from the userbot account to open the language picker. You can also 
 
 The language catalogs include the start message, main menu and help controls, module help descriptions, userbot creation and OTP verification, two-step verification, trial access, userbot status and expiration, purchase and payment instructions, Pakasir invoices, promo commands, payment approval, and related notifications.
 
-The Indonesian and English catalogs currently contain 482 matching translation keys. Command names, callback identifiers, database fields, API values, and code identifiers remain unchanged for compatibility.
+The Indonesian and English catalogs currently contain 486 matching translation keys. Command names, callback identifiers, database fields, API values, and code identifiers remain unchanged for compatibility.
 
 ## Translation files
 
