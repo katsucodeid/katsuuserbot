@@ -490,3 +490,4 @@ translations:
   userbot_phone_flood: "Telegram membatasi sementara percobaan login untuk nomor ini. Silakan tunggu sebelum mencoba kembali."
   userbot_phone_banned: "Nomor telepon ini diblokir oleh Telegram dan tidak dapat digunakan untuk membuat userbot."
   userbot_phone_unoccupied: "Nomor telepon ini belum terdaftar pada akun Telegram. Buat akun Telegram terlebih dahulu, lalu coba kembali."
+  help_buy_ultra: "🚀 Lihat Paket Ultra Premium"
