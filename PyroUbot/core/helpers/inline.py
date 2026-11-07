@@ -157,7 +157,7 @@ class BTN:
             ]
         else:
             button = [
-                [InlineKeyboardButton("Owner Command", callback_data="owner_menu_home")],
+                [InlineKeyboardButton(translate_text(language, "bot_owner_commands"), callback_data="owner_menu_home")],
                 [InlineKeyboardButton(translate_text(language, "create_userbot"), callback_data="bahan")],
                 [InlineKeyboardButton(translate_text(language, "change_language"), callback_data="change_language")],
                 [
@@ -170,7 +170,7 @@ class BTN:
             ]
         return button
 
-    def PLUS_MINUS(query, user_id, callback_prefix=""):
+    def PLUS_MINUS(query, user_id, callback_prefix="", language="id"):
         button = [
             [
                 InlineKeyboardButton(
@@ -182,7 +182,7 @@ class BTN:
                     callback_data=f"{callback_prefix}tambah {query}",
                 ),
             ],
-            [InlineKeyboardButton("⦪ ᴋᴏɴꜰɪʀᴍᴀsɪ ⦫", callback_data=f"{callback_prefix}confirm")],
+            [InlineKeyboardButton(translate_text(language, "btn_confirm"), callback_data=f"{callback_prefix}confirm")],
             [InlineKeyboardButton("⦪ ʙᴀᴛᴀʟᴋᴀɴ ⦫", callback_data=f"home {user_id}")],
         ]
         return button
