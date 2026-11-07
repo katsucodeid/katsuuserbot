@@ -307,21 +307,21 @@ async def _(client, callback_query):
     await new_client.connect()
     try:
         code = await new_client.send_code(phone_number.strip())
-    except ApiIdInvalid as AID:
+    except ApiIdInvalid:
         await get_otp.delete()
-        return await bot.send_message(user_id, AID)
+        return await bot.send_message(user_id, _t(language, "userbot_api_invalid"))
     except PhoneNumberInvalid:
         await get_otp.delete()
         return await bot.send_message(user_id, _t(language, "userbot_phone_invalid"))
-    except PhoneNumberFlood as PNF:
+    except PhoneNumberFlood:
         await get_otp.delete()
-        return await bot.send_message(user_id, PNF)
-    except PhoneNumberBanned as PNB:
+        return await bot.send_message(user_id, _t(language, "userbot_phone_flood"))
+    except PhoneNumberBanned:
         await get_otp.delete()
-        return await bot.send_message(user_id, PNB)
-    except PhoneNumberUnoccupied as PNU:
+        return await bot.send_message(user_id, _t(language, "userbot_phone_banned"))
+    except PhoneNumberUnoccupied:
         await get_otp.delete()
-        return await bot.send_message(user_id, PNU)
+        return await bot.send_message(user_id, _t(language, "userbot_phone_unoccupied"))
     except Exception as error:
         await get_otp.delete()
         return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
@@ -493,7 +493,7 @@ async def _(client, callback_query):
                             _t(language, "userbot_restart_success", name=f"{UB.me.first_name} {UB.me.last_name or ''}".strip(), user_id=UB.me.id)
                         )
                     except Exception as error:
-                        return await callback_query.edit_message_text(f"{error}")
+                        return await callback_query.edit_message_text(_t(language, "userbot_error", error=error))
 
 @PY.BOT("restart")
 async def _(client, message):
@@ -533,7 +533,7 @@ async def _(client, message):
                             f"✮ ʀᴇꜱᴛᴀʀᴛ ʙᴇʀʜᴀꜱɪʟ ᴅɪʟᴀᴋᴜᴋᴀɴ !\n\n ✮ ɴᴀᴍᴇ: {UB.me.first_name} {UB.me.last_name or ''} | `{UB.me.id}`"
                         )
                     except Exception as error:
-                        return await msg.edit(f"{error}")
+                        return await msg.edit(_t(language, "userbot_error", error=error))
 
 @PY.CALLBACK("cek_ubot")
 @PY.BOT("getubot")
