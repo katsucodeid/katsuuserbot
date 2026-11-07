@@ -82,15 +82,15 @@ async def _is_auto_payment_enabled():
     return await _get_payment_mode() == PAYMENT_MODE_AUTO
 
 
-def _payment_mode_text(mode: str):
+def _payment_mode_text(mode: str, language="id"):
     if mode == PAYMENT_MODE_MANUAL:
         return (
-            "Manual QRIS",
-            "Pembayaran manual aktif. User wajib scan QRIS manual dan mengirim bukti transaksi ke owner.",
+            translate_text(language, "payment_mode_manual_name"),
+            translate_text(language, "payment_mode_manual_description"),
         )
     return (
-        "Otomatis Pakasir",
-        "Pembayaran otomatis aktif. User scan QR Pakasir, lalu status aktif otomatis tanpa kirim bukti transaksi.",
+        translate_text(language, "payment_mode_auto_name"),
+        translate_text(language, "payment_mode_auto_description"),
     )
 
 
@@ -567,7 +567,7 @@ async def _(client, callback_query):
     total_harga = detail["amount"]
     buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id, language=language)
     mode = await _get_payment_mode()
-    _, mode_description = _payment_mode_text(mode)
+    _, mode_description = _payment_mode_text(mode, language)
     await callback_query.message.edit_text(
         await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan, callback_query.from_user.id)
         + f"\n\n{payment_summary}\n<b>✅ {mode_description}</b>",
@@ -607,7 +607,7 @@ async def _(client, callback_query):
     )
     label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
     mode = await _get_payment_mode()
-    _, mode_description = _payment_mode_text(mode)
+    _, mode_description = _payment_mode_text(mode, language)
     await callback_query.message.edit_text(
         await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan, callback_query.from_user.id)
         + f"\n\n{payment_summary}\n<b>{label} aktif. {mode_description}</b>",
@@ -690,39 +690,23 @@ async def _(client, message):
         await _send_manual_payment_invoice(message.from_user.id, tier, months)
 
 
-async def _promo_help_text():
+async def _promo_help_text(language="id"):
     config = await _get_auto_discount_config()
-    return f"""
-<blockquote><b>🎟️ Panduan Harga, Diskon, dan Kode Promo</b>
-
-<b>Harga default:</b>
-• Premium: {_format_rupiah(PACKAGE_PRICE['premium'])}/bulan
-• Ultra Premium: {_format_rupiah(PACKAGE_PRICE['ultra'])}/bulan
-• Upgrade Premium ke Ultra: {_format_rupiah(PACKAGE_PRICE['upgrade'])}/bulan
-
-<b>Diskon otomatis saat ini:</b>
-Pembelian lebih dari {_format_rupiah(config['threshold'])} mendapat diskon {config['percent']}%.
-
-<b>Cara beli user:</b>
-• <code>/buy premium 5</code>
-• <code>/buy premium 5 HEMAT5</code>
-• <code>/buy ultra 2 KODEULTRA</code>
-• <code>/upgradeultra 1 KODEUP</code>
-
-<b>Cara atur owner:</b>
-• <code>/setdiskon 40000 12</code> — atur diskon otomatis jika total lebih dari 40.000.
-• <code>/addpromo BONUS5 days 5</code> — kode promo bonus akses userbot 5 hari.
-• <code>/addpromo BONUS30 days 30</code> — kode promo bonus akses userbot 30 hari.
-• <code>/addpromo HEMAT12 percent 12</code> — kode promo diskon 12%.
-• <code>/addpromo POTONG5000 fixed 5000</code> — kode promo potongan harga Rp5.000.
-• <code>/listpromo</code> — lihat semua kode promo.
-• <code>/delpromo KODE</code> — hapus kode promo.</blockquote>
-"""
+    return translate_text(
+        language,
+        "promo_help",
+        premium=_format_rupiah(PACKAGE_PRICE["premium"]),
+        ultra=_format_rupiah(PACKAGE_PRICE["ultra"]),
+        upgrade=_format_rupiah(PACKAGE_PRICE["upgrade"]),
+        threshold=_format_rupiah(config["threshold"]),
+        percent=config["percent"],
+    )
 
 
 @PY.BOT("promohelp|promobantuan")
 async def _(client, message):
-    await message.reply_text(await _promo_help_text())
+    language = await _payment_language(message.from_user.id)
+    await message.reply_text(await _promo_help_text(language))
 
 
 @PY.BOT("setdiskon")
@@ -740,7 +724,7 @@ async def _(client, message):
     await set_vars(bot.me.id, AUTO_DISCOUNT_VAR, json.dumps(config))
     await add_owner_audit(message.from_user.id, "auto_discount_changed", message.from_user.id, config)
     await message.reply_text(
-        f"✅ Diskon otomatis diperbarui: pembelian lebih dari {_format_rupiah(threshold)} mendapat diskon {percent}%."
+        _t(language, "discount_updated", amount=_format_rupiah(threshold), percent=percent)
     )
 
 
@@ -781,7 +765,7 @@ async def _(client, message):
     promos[code] = {"type": mapped_type, "value": value}
     await set_vars(bot.me.id, PROMO_CODES_VAR, json.dumps(promos))
     await add_owner_audit(message.from_user.id, "promo_saved", message.from_user.id, {"code": code, **promos[code]})
-    await message.reply_text(f"✅ Kode promo <code>{code}</code> disimpan: {_promo_description(promos[code])}.")
+    await message.reply_text(_t(language, "promo_saved", code=code, description=_promo_description(promos[code])))
 
 
 @PY.BOT("delpromo")
@@ -808,7 +792,7 @@ async def _(client, message):
     promos = await _get_promo_codes()
     if not promos:
         return await message.reply_text(_t(language, "promo_none"))
-    lines = ["<b>🎟️ Daftar kode promo aktif:</b>"]
+    lines = [_t(language, "promo_list_title")]
     for code, promo in sorted(promos.items()):
         lines.append(f"• <code>{code}</code> — {_promo_description(promo)}")
     await message.reply_text("\n".join(lines))
@@ -819,7 +803,7 @@ async def _(client, message):
 async def _(client, message):
     language = await _payment_language(message.from_user.id)
     mode = await _get_payment_mode()
-    label, description = _payment_mode_text(mode)
+    label, description = _payment_mode_text(mode, language)
     await message.reply_text(
         f"""
 <blockquote><b>⚙️ Mode Pembayaran Userbot</b>
@@ -845,7 +829,7 @@ async def _(client, callback_query):
 
     mode = data[1]
     await set_vars(bot.me.id, PAYMENT_MODE_VAR, mode)
-    label, description = _payment_mode_text(mode)
+    label, description = _payment_mode_text(mode, language)
     await add_owner_audit(
         callback_query.from_user.id,
         "payment_mode_changed",
