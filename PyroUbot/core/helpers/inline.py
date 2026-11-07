@@ -240,17 +240,17 @@ class BTN:
         return button
 
     
-    def UBOT(user_id, count):
+    def UBOT(user_id, count, language="id"):
         button = [
             [
                 InlineKeyboardButton(
-                    "⦪ ʜᴀᴘᴜs ᴅᴀʀɪ ᴅᴀᴛᴀʙᴀsᴇ ⦫",
+                    translate_text(language, "btn_delete_userbot"),
                     callback_data=f"del_ubot {int(user_id)}",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "⦪ ᴄᴇᴋ ᴍᴀsᴀ ᴀᴋᴛɪғ ⦫",
+                    translate_text(language, "btn_check_expiry"),
                     callback_data=f"cek_masa_aktif {int(user_id)}",
                 )
             ],
@@ -261,15 +261,15 @@ class BTN:
         ]
         return button
 
-    def DEAK(user_id, count):
+    def DEAK(user_id, count, language="id"):
         button = [
             [
                 InlineKeyboardButton(
-                    "⦪ ᴋᴇᴍʙᴀʟɪ ⦫",
+                    translate_text(language, "btn_back"),
                     callback_data=f"p_ub {int(count)}"
                 ),
                 InlineKeyboardButton(
-                    "⦪ sᴇᴛᴜᴊᴜɪ ⦫", callback_data=f"deak_akun {int(count)}",
+                    translate_text(language, "btn_approve"), callback_data=f"deak_akun {int(count)}",
                 ),
             ],
         ]
