@@ -466,6 +466,7 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     await _ensure_pakasir_checker(client)
 
     buttons = [
+        [InlineKeyboardButton("Informasi QRIS", url="https://katsucode.pages.dev/qris")],
         [InlineKeyboardButton(_t(language, "btn_check_payment"), callback_data=f"pakasir_check {order_id}")],
         [InlineKeyboardButton(_t(language, "btn_cancel_payment"), callback_data=f"pakasir_cancel {order_id}")],
     ]
@@ -523,19 +524,31 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
 
 <b>{_t(language, 'scan_qris_instructions')}</b></blockquote>
 """.replace(",", ".")
-    await bot.send_photo(user_id, photo=MANUAL_QRIS_IMAGE, caption=caption)
+    caption += "\\n\\n<b>Informasi pembayaran QRIS:</b> <a href="https://katsucode.pages.dev/qris">Buka halaman QRIS</a>"
+    await bot.send_photo(
+        user_id,
+        photo=MANUAL_QRIS_IMAGE,
+        caption=caption,
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("Informasi QRIS", url="https://katsucode.pages.dev/qris")]
+        ]),
+    )
 
 
 @PY.CALLBACK("^(confirm|ultra_confirm|upgrade_confirm)")
 async def _(client, callback_query):
     user_id = int(callback_query.from_user.id)
     language = await _payment_language(user_id)
+    confirm_data = callback_query.data.split()
     if callback_query.data.startswith("ultra_"):
         PAYMENT_TIER[user_id] = "ultra"
     elif callback_query.data.startswith("upgrade_"):
         PAYMENT_TIER[user_id] = "upgrade"
     tier = _normalise_tier(PAYMENT_TIER.get(user_id, "premium"))
-    months = int(PAYMENT_MONTH.get(user_id, 1))
+    months = int(confirm_data[1]) if len(confirm_data) > 1 and confirm_data[1].isdigit() else int(PAYMENT_MONTH.get(user_id, 1))
+    if not 1 <= months <= 12:
+        return await callback_query.answer(_t(language, "months_range"), show_alert=True)
+    PAYMENT_MONTH[user_id] = months
 
     if await _is_auto_payment_enabled():
         if not _is_pakasir_ready():
@@ -548,77 +561,56 @@ async def _(client, callback_query):
     await _send_manual_payment_invoice(user_id, tier, months)
 
 
-@PY.CALLBACK("^(kurang|tambah)")
+@PY.CALLBACK("^(?:(?:ultra_|upgrade_)?(?:kurang|tambah))")
 async def _(client, callback_query):
-    language = await _payment_language(callback_query.from_user.id)
+    user_id = int(callback_query.from_user.id)
+    language = await _payment_language(user_id)
     data = callback_query.data.split()
-    if len(data) < 2 or not data[1].isdigit():
+    if len(data) != 2 or not data[1].isdigit():
         return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
 
-    bulan = int(data[1])
-    query = data[0]
-    if query == "kurang" and bulan > 1:
-        bulan -= 1
-    elif query == "tambah" and bulan < 12:
-        bulan += 1
+    action, raw_months = data
+    months = int(raw_months)
+    if not 1 <= months <= 12:
+        return await callback_query.answer(_t(language, "months_range"), show_alert=True)
 
-    PAYMENT_TIER[callback_query.from_user.id] = "premium"
-    PAYMENT_MONTH[callback_query.from_user.id] = bulan
-    PAYMENT_PROMO.pop(callback_query.from_user.id, None)
-    promo = PAYMENT_PROMO.get(callback_query.from_user.id)
-    payment_summary, detail = await _payment_summary("premium", bulan, promo, language)
-    total_harga = detail["amount"]
-    buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id, language=language)
-    mode = await _get_payment_mode()
-    _, mode_description = _payment_mode_text(mode, language)
-    await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan, callback_query.from_user.id)
-        + f"\n\n{payment_summary}\n<b>✅ {mode_description}</b>",
-        disable_web_page_preview=True,
-        reply_markup=InlineKeyboardMarkup(buttons),
-    )
+    is_upgrade = action.startswith("upgrade_")
+    is_ultra = action.startswith("ultra_")
+    tier = "upgrade" if is_upgrade else "ultra" if is_ultra else "premium"
+    operation = action.rsplit("_", 1)[-1]
 
+    if operation == "kurang":
+        months = max(1, months - 1)
+    else:
+        months = min(12, months + 1)
 
-@PY.CALLBACK("^(ultra_kurang|ultra_tambah|upgrade_kurang|upgrade_tambah)")
-async def _(client, callback_query):
-    language = await _payment_language(callback_query.from_user.id)
-    data = callback_query.data.split()
-    if len(data) < 2 or not data[1].isdigit():
-        return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
+    PAYMENT_TIER[user_id] = tier
+    PAYMENT_MONTH[user_id] = months
+    PAYMENT_PROMO.pop(user_id, None)
 
-    bulan = int(data[1])
-    query = data[0]
-    is_upgrade = query.startswith("upgrade_")
-    if query in {"ultra_kurang", "upgrade_kurang"} and bulan > 1:
-        bulan -= 1
-    elif query in {"ultra_tambah", "upgrade_tambah"} and bulan < 12:
-        bulan += 1
-
-    tier = "upgrade" if is_upgrade else "ultra"
-    harga = PACKAGE_PRICE[tier] // 1000
-    PAYMENT_TIER[callback_query.from_user.id] = tier
-    PAYMENT_MONTH[callback_query.from_user.id] = bulan
-    PAYMENT_PROMO.pop(callback_query.from_user.id, None)
-    promo = PAYMENT_PROMO.get(callback_query.from_user.id)
-    payment_summary, detail = await _payment_summary(tier, bulan, promo, language)
-    total_harga = detail["amount"]
+    payment_summary, detail = await _payment_summary(tier, months, None, language)
     buttons = BTN.PLUS_MINUS(
-        bulan,
-        callback_query.from_user.id,
-        callback_prefix="upgrade_" if is_upgrade else "ultra_",
+        months,
+        user_id,
+        callback_prefix="upgrade_" if is_upgrade else "ultra_" if is_ultra else "",
         language=language,
     )
-    label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
     mode = await _get_payment_mode()
     _, mode_description = _payment_mode_text(mode, language)
+    package_label = (
+        "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade
+        else "🚀 Paket Ultra Premium" if is_ultra
+        else _t(language, "payment_title")
+    )
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan, callback_query.from_user.id)
-        + f"\n\n{payment_summary}\n<b>{label} aktif. {mode_description}</b>",
+        await MSG.TEXT_PAYMENT(
+            PACKAGE_PRICE[tier], detail["amount"], months, user_id
+        )
+        + f"\\n\\n{payment_summary}\\n<b>{package_label} · {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
-
-
+    await callback_query.answer()
 @PY.CALLBACK("^(pakasir_check|pakasir_cancel)")
 async def _(client, callback_query):
     language = await _payment_language(callback_query.from_user.id)
