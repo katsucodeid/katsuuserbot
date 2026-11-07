@@ -614,6 +614,7 @@ async def _(client, callback_query):
     
 @PY.CALLBACK("^(p_ub|n_ub)")
 async def _(client, callback_query):
+    language = await _user_language(callback_query.from_user.id)
     query = callback_query.data.split()
     count = int(query[1])
     if query[0] == "n_ub":
