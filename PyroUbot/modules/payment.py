@@ -112,7 +112,7 @@ def _build_payment_mode_buttons(mode: str, include_owner_back: bool = False):
         ],
     ]
     if include_owner_back:
-        keyboard.append([InlineKeyboardButton("⬅️ Kembali ke Menu Owner", callback_data="owner_menu_home")])
+        keyboard.append([InlineKeyboardButton(_t("id", "btn_owner_menu"), callback_data="owner_menu_home")])
     return InlineKeyboardMarkup(keyboard)
 
 
@@ -180,18 +180,18 @@ async def _get_promo(code: str):
     return (await _get_promo_codes()).get(code.upper())
 
 
-def _promo_description(promo: dict):
+def _promo_description(promo: dict, language="id"):
     if not promo:
         return "-"
     reward_type = promo.get("type")
     value = int(promo.get("value", 0))
     if reward_type == "days":
-        return f"Bonus akses userbot {value} hari"
+        return _t(language, "promo_bonus_description", days=value)
     if reward_type == "discount_percent":
-        return f"Diskon kode promo {value}%"
+        return _t(language, "promo_percent_description", percent=value)
     if reward_type == "discount_fixed":
-        return f"Diskon kode promo {_format_rupiah(value)}"
-    return "Promo tidak dikenal"
+        return _t(language, "promo_fixed_description", amount=_format_rupiah(value))
+    return _t(language, "promo_unknown")
 
 
 def _promo_extra_days(promo: dict):
@@ -224,18 +224,18 @@ async def _amount_for(tier: str, months: int, promo: dict = None):
     return (await _amount_details(tier, months, promo))["amount"]
 
 
-async def _payment_summary(tier: str, months: int, promo: dict = None):
+async def _payment_summary(tier: str, months: int, promo: dict = None, language="id"):
     detail = await _amount_details(tier, months, promo)
     lines = [
-        f"<b>Nominal Produk:</b> {_format_rupiah(detail['base_amount'])}",
+        f"<b>{_t(language, 'payment_product_amount')}</b> {_format_rupiah(detail['base_amount'])}",
     ]
     if detail["auto_discount"]:
-        lines.append(f"<b>Diskon otomatis:</b> -{_format_rupiah(detail['auto_discount'])}")
+        lines.append(f"<b>{_t(language, 'payment_auto_discount')}</b> -{_format_rupiah(detail['auto_discount'])}")
     if detail["promo_discount"]:
-        lines.append(f"<b>Diskon promo:</b> -{_format_rupiah(detail['promo_discount'])}")
+        lines.append(f"<b>{_t(language, 'payment_promo_discount')}</b> -{_format_rupiah(detail['promo_discount'])}")
     if detail["extra_days"]:
-        lines.append(f"<b>Bonus promo:</b> {detail['extra_days']} hari akses userbot")
-    lines.append(f"<b>Total Bayar:</b> {_format_rupiah(detail['amount'])}")
+        lines.append(f"<b>{_t(language, 'payment_promo_bonus')}</b> {_t(language, 'payment_bonus_days', days=detail['extra_days'])}")
+    lines.append(f"<b>{_t(language, 'payment_total_due')}</b> {_format_rupiah(detail['amount'])}")
     return "\n".join(lines), detail
 
 
@@ -296,6 +296,7 @@ async def _grant_paid_order(client, order, detail=None):
         return False
 
     user_id = int(order["user_id"])
+    language = await _payment_language(user_id)
     tier = _normalise_tier(order.get("tier", "premium"))
     months = int(order.get("months", 1))
     extra_days = int(order.get("extra_days", 0) or 0)
@@ -340,19 +341,19 @@ async def _grant_paid_order(client, order, detail=None):
     )
     await mark_pakasir_order_paid(order["order_id"], detail or {})
 
-    buttons = [[InlineKeyboardButton("🔥 ʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ 🔥", callback_data="buat_ubot")]]
+    buttons = [[InlineKeyboardButton(_t(language, "btn_create_userbot"), callback_data="buat_ubot")]]
     try:
         await bot.send_message(
             user_id,
             f"""
-<blockquote><b>✅ Pembayaran Pakasir berhasil!</b>
+<blockquote><b>✅ {_t(language, 'paid_success')}</b>
 
-<b>Order ID:</b> <code>{order['order_id']}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan{f" + {extra_days} hari bonus" if extra_days else ""}
-<b>Expired:</b> {expired.strftime('%d-%m-%Y')}
+<b>{_t(language, 'order_id_label')}</b> <code>{order['order_id']}</code>
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
+<b>{_t(language, 'expired_label')}</b> {expired.strftime('%d-%m-%Y')}
 
-<b>Status kamu sudah otomatis aktif. Silakan klik tombol di bawah untuk membuat userbot.</b></blockquote>
+<b>{_t(language, 'paid_active_create')}</b></blockquote>
 """,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -417,9 +418,10 @@ async def _ensure_pakasir_checker(client):
 
 
 async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
+    language = await _payment_language(user_id)
     tier = _normalise_tier(tier)
     promo = PAYMENT_PROMO.get(user_id)
-    payment_summary, detail = await _payment_summary(tier, months, promo)
+    payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
     order_id = _new_order_id(user_id, tier)
     payment_url = _build_payment_url(order_id, amount)
@@ -464,11 +466,11 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     await _ensure_pakasir_checker(client)
 
     buttons = [
-        [InlineKeyboardButton("✅ Cek Pembayaran", callback_data=f"pakasir_check {order_id}")],
-        [InlineKeyboardButton("❌ Batal", callback_data=f"pakasir_cancel {order_id}")],
+        [InlineKeyboardButton(_t(language, "btn_check_payment"), callback_data=f"pakasir_check {order_id}")],
+        [InlineKeyboardButton(_t(language, "btn_cancel_payment"), callback_data=f"pakasir_cancel {order_id}")],
     ]
     if not payment_number:
-        buttons.insert(0, [InlineKeyboardButton("💳 Bayar via Pakasir", url=payment_url)])
+        buttons.insert(0, [InlineKeyboardButton(_t(language, "btn_pay_pakasir"), url=payment_url)])
 
     caption = f"""
 <blockquote><b>🧾 Invoice Pakasir otomatis</b>
@@ -478,7 +480,7 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
 <b>Durasi:</b> {months} bulan
 {payment_summary}
 <b>Total Bayar Pakasir:</b> {_format_rupiah(total_payment)}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
+<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
 <b>Expired Payment:</b> {expired_at or '-'}
 
 <b>Scan QR Pakasir di atas untuk membayar. Setelah membayar, tekan tombol Cek Pembayaran agar status Premium/Ultra aktif otomatis dan tombol buat userbot muncul.</b></blockquote>
@@ -503,9 +505,10 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
 
 
 async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
+    language = await _payment_language(user_id)
     tier = _normalise_tier(tier)
     promo = PAYMENT_PROMO.get(user_id)
-    payment_summary, detail = await _payment_summary(tier, months, promo)
+    payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
     if user_id not in CONFIRM_PAYMENT:
         CONFIRM_PAYMENT.append(user_id)
@@ -563,7 +566,7 @@ async def _(client, callback_query):
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
     PAYMENT_PROMO.pop(callback_query.from_user.id, None)
     promo = PAYMENT_PROMO.get(callback_query.from_user.id)
-    payment_summary, detail = await _payment_summary("premium", bulan, promo)
+    payment_summary, detail = await _payment_summary("premium", bulan, promo, language)
     total_harga = detail["amount"]
     buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id, language=language)
     mode = await _get_payment_mode()
@@ -597,7 +600,7 @@ async def _(client, callback_query):
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
     PAYMENT_PROMO.pop(callback_query.from_user.id, None)
     promo = PAYMENT_PROMO.get(callback_query.from_user.id)
-    payment_summary, detail = await _payment_summary(tier, bulan, promo)
+    payment_summary, detail = await _payment_summary(tier, bulan, promo, language)
     total_harga = detail["amount"]
     buttons = BTN.PLUS_MINUS(
         bulan,
@@ -765,7 +768,7 @@ async def _(client, message):
     promos[code] = {"type": mapped_type, "value": value}
     await set_vars(bot.me.id, PROMO_CODES_VAR, json.dumps(promos))
     await add_owner_audit(message.from_user.id, "promo_saved", message.from_user.id, {"code": code, **promos[code]})
-    await message.reply_text(_t(language, "promo_saved", code=code, description=_promo_description(promos[code])))
+    await message.reply_text(_t(language, "promo_saved", code=code, description=_promo_description(promos[code], language)))
 
 
 @PY.BOT("delpromo")
@@ -870,7 +873,7 @@ async def _(client, message):
     tier = _normalise_tier(PAYMENT_TIER.get(user_id, "premium"))
     months = int(PAYMENT_MONTH.get(user_id, 1))
     promo = PAYMENT_PROMO.get(user_id)
-    payment_summary, detail = await _payment_summary(tier, months, promo)
+    payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
     payment_tier = "ultra" if tier in {"ultra", "upgrade"} else "premium"
     user_name = f"{message.from_user.first_name or ''} {message.from_user.last_name or ''}".strip()
