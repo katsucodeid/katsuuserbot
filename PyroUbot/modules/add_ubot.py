@@ -145,7 +145,7 @@ async def _(client, callback_query):
             [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
-            f"<blockquote><b>{_t(language, 'userbot_limit_reached', count=len(ubot._ubot))}</b></blockquote>",
+            f"<blockquote><b>{_t(language, 'userbot_limit_reached', count=MAX_BOT)}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -166,7 +166,7 @@ async def _(client, callback_query):
     language = await _user_language(user_id)
     if user_id in ubot._get_my_id:
         buttons = [
-            [InlineKeyboardButton("ᴋᴇᴍʙᴀʟɪ", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         exp = await get_expired_date(user_id)
         prefix = await get_pref(user_id)
@@ -183,13 +183,11 @@ async def _(client, callback_query):
         )
     else:
         buttons = [
-            [InlineKeyboardButton("✮ ʙᴇʟɪ ᴜꜱᴇʀʙᴏᴛ ✮", callback_data=f"bahan")],
-            [InlineKeyboardButton("卍 ᴋᴇᴍʙᴀʟɪ 卐", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_buy_userbot"), callback_data="bahan")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
-            f"""
-<blockquote><b>✮ ᴍᴀᴀꜰ ᴀɴᴅᴀ ʙᴇʟᴜᴍ ᴍᴇᴍʙᴇʟɪ ᴜꜱᴇʀʙᴏᴛ, ꜱɪʟᴀᴋᴀɴ ᴍᴇᴍʙᴇʟɪ ᴛᴇʀʟᴇʙɪʜ ᴅᴀʜᴜʟᴜ.</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_purchase_required')}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -235,7 +233,7 @@ async def _(client, callback_query):
     # Cek kuota MAX_BOT
     elif len(ubot._ubot) + 1 > MAX_BOT:
         buttons = [
-            [InlineKeyboardButton("ᴋᴇᴍʙᴀʟɪ", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
             f"""
@@ -252,8 +250,8 @@ async def _(client, callback_query):
     # 4. JIKA PREMIUM tapi belum punya bot -> Lanjut buat
     else:
         buttons = [
-            [InlineKeyboardButton("⦪ ʟᴀɴᴊᴜᴛᴋᴀɴ ⦫", callback_data="add_ubot")],
-            [InlineKeyboardButton("🚀 ᴛɪɴɢᴋᴀᴛᴋᴀɴ ᴋᴇ ᴜᴛʀᴀ ᴘʀᴇᴍɪᴜᴍ", callback_data="upgrade_ultra")],
+            [InlineKeyboardButton(_t(language, "btn_continue"), callback_data="add_ubot")],
+            [InlineKeyboardButton(_t(language, "btn_buy_ultra"), callback_data="upgrade_ultra")],
         ]
         return await callback_query.edit_message_text(
             f"<blockquote><b>{_t(language, 'userbot_setup_intro')}\n\n• <code>{_t(language, 'userbot_phone_label')}</code>\n• {_t(language, 'userbot_cancel_hint')}</b></blockquote>",
@@ -300,14 +298,11 @@ async def _(client, callback_query):
     try:
         phone = await bot.ask(
             user_id,
-            (
-                "<b>✮ sɪʟᴀʜᴋᴀɴ ᴍᴀsᴜᴋᴋᴀɴ ɴᴏᴍᴏʀ ᴛᴇʟᴇᴘᴏɴ ᴛᴇʟᴇɢʀᴀᴍ ᴀɴᴅᴀ ᴅᴇɴɢᴀɴ ꜰᴏʀᴍᴀᴛ ᴋᴏᴅᴇ ɴᴇɢᴀʀᴀ.\nᴄᴏɴᴛᴏʜ: +628xxxxxxx</b>\n"
-                "\n<b>✮ ɢᴜɴᴀᴋᴀɴ /cancel ᴜɴᴛᴜᴋ ᴍᴇᴍʙᴀᴛᴀʟᴋᴀɴ ᴘʀᴏsᴇs ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ</b>"
-            ),
+            f"<b>{_t(language, 'userbot_phone_prompt')}</b>\n\n<b>{_t(language, 'userbot_cancel_hint')}</b>",
             timeout=300,
         )
     except asyncio.TimeoutError:
-        return await bot.send_message(user_id, "<blockquote>✮ ᴘᴇᴍʙᴀᴛᴀʟᴀɴ ᴏᴛᴏᴍᴀᴛɪꜱ!\n✮ ɢᴜɴᴀᴋᴀɴ /ꜱᴛᴀʀᴛ ᴜɴᴛᴜᴋ ᴍᴇᴍᴜʟᴀɪ ᴜʟᴀɴɢ</blockquote>")
+        return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
     if await is_cancel(callback_query, phone.text):
         return
     phone_number = phone.text
