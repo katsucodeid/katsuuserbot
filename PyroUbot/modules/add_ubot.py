@@ -172,12 +172,7 @@ async def _(client, callback_query):
         prefix = await get_pref(user_id)
         waktu = exp.strftime("%d-%m-%Y") if exp else "None"
         return await callback_query.edit_message_text(
-            f"""
-<blockquote> ᴜꜱᴇʀʙᴏᴛ ᴘʀᴇᴍɪᴜᴍ ʙʏ @ibradecode
-   ꜱᴛᴀᴛᴜꜱ : ᴘʀᴇᴍɪᴜᴍ
-   ᴘʀᴇꜰɪxᴇꜱ : {prefix[0]}
-   ᴇxᴘɪʀᴇᴅ_ᴏɴ : {waktu}</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_status_title')}</b>\n{_t(language, 'userbot_status_active')}\n{_t(language, 'userbot_status_prefix', prefix=prefix[0])}\n{_t(language, 'userbot_status_expiry', date=waktu)}</blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -223,9 +218,7 @@ async def _(client, callback_query):
             [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
-            f"""
-<blockquote><b>✮ ᴀɴᴅᴀ ꜱᴜᴅᴀʜ ᴍᴇᴍʙᴜᴀᴛ ᴜꜱᴇʀʙᴏᴛ\n\n✮ ᴊɪᴋᴀ ᴜꜱᴇʀʙᴏᴛ ᴀɴᴅᴀ ᴛɪᴅᴀᴋ ʙɪꜱᴀ ᴅɪɢᴜɴᴀᴋᴀɴ ꜱɪʟᴀʜᴋᴀɴ ᴛᴇᴋᴇɴ ᴛᴏᴍʙᴏʟ ʀᴇꜱᴛᴀʀᴛ ᴅɪ ᴀᴛᴀꜱ</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_already_created')}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -280,11 +273,11 @@ async def _(client, callback_query):
     bulan = 1
     harga = 5 if is_upgrade else 25
     prefix = "upgrade_" if is_upgrade else "ultra_"
-    label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
+    label = _t(language, "userbot_upgrade_premium") if is_upgrade else _t(language, "userbot_upgrade_ultra")
     buttons = BTN.PLUS_MINUS(bulan, user_id, callback_prefix=prefix, language=language)
     return await callback_query.edit_message_text(
         await MSG.TEXT_PAYMENT(harga, harga * bulan, bulan, user_id)
-        + f"\n\n<b>{label} aktif: gunakan tombol -1 / +1 untuk atur jumlah bulan secara otomatis.</b>",
+        + f"\n\n<b>{label}: {_t(language, 'payment_confirm')}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
