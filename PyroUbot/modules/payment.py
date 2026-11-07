@@ -94,19 +94,19 @@ def _payment_mode_text(mode: str, language="id"):
     )
 
 
-def _build_payment_mode_buttons(mode: str, include_owner_back: bool = False):
+def _build_payment_mode_buttons(mode: str, include_owner_back: bool = False, language="id"):
     auto_prefix = "✅ " if mode == PAYMENT_MODE_AUTO else ""
     manual_prefix = "✅ " if mode == PAYMENT_MODE_MANUAL else ""
     keyboard = [
         [
             InlineKeyboardButton(
-                f"{auto_prefix}Otomatis Pakasir",
+                f"{auto_prefix}{_t(language, 'payment_mode_auto_name')}",
                 callback_data=f"payment_mode {PAYMENT_MODE_AUTO}",
             )
         ],
         [
             InlineKeyboardButton(
-                f"{manual_prefix}Manual QRIS",
+                f"{manual_prefix}{_t(language, 'payment_mode_manual_name')}",
                 callback_data=f"payment_mode {PAYMENT_MODE_MANUAL}",
             )
         ],
@@ -816,7 +816,7 @@ async def _(client, message):
 
 <b>{_t(language, 'payment_mode_instructions')}</b></blockquote>
 """,
-        reply_markup=_build_payment_mode_buttons(mode),
+        reply_markup=_build_payment_mode_buttons(mode, language=language),
     )
 
 
@@ -850,7 +850,7 @@ async def _(client, callback_query):
 <b>{_t(language, 'mode_current')}</b> {label}
 <b>{_t(language, 'payment_mode_description')}</b> {description}</blockquote>
 """
-    updated_markup = _build_payment_mode_buttons(mode, include_owner_back=include_owner_back)
+    updated_markup = _build_payment_mode_buttons(mode, include_owner_back=include_owner_back, language=language)
     if getattr(callback_query.message, "photo", None) or getattr(callback_query.message, "caption", None):
         await callback_query.message.edit_caption(updated_text, reply_markup=updated_markup)
     else:
@@ -878,16 +878,16 @@ async def _(client, message):
     payment_tier = "ultra" if tier in {"ultra", "upgrade"} else "premium"
     user_name = f"{message.from_user.first_name or ''} {message.from_user.last_name or ''}".strip()
     caption = f"""
-<blockquote><b>📥 Bukti pembayaran manual masuk</b>
+<blockquote><b>{_t(language, 'receipt_title')}</b>
 
-<b>User:</b> <a href=tg://user?id={user_id}>{user_name or user_id}</a>
-<b>User ID:</b> <code>{user_id}</code>
-<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
-<b>{_t(language, 'duration_label')}</b> {months}
+<b>{_t(language, 'receipt_user')}</b> <a href=tg://user?id={user_id}>{user_name or user_id}</a>
+<b>{_t(language, 'receipt_user_id')}</b> <code>{user_id}</code>
+<b>{_t(language, 'receipt_package')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'receipt_duration')}</b> {months}
 {payment_summary}
-<b>{_t(language, 'promo_label')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
+<b>{_t(language, 'receipt_promo')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
 
-<b>Pilih durasi pada tombol untuk menyetujui, atau tolak pembayaran.</b></blockquote>
+<b>{_t(language, 'receipt_instructions')}</b></blockquote>
 """.replace(",", ".")
     buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier)
 
@@ -901,7 +901,7 @@ async def _(client, message):
 
     CONFIRM_PAYMENT.remove(user_id)
     await message.reply_text(
-        "✅ Bukti pembayaran sudah dikirim ke owner. Mohon tunggu konfirmasi manual."
+        _t(language, "receipt_sent")
     )
 
 
