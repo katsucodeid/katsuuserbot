@@ -77,7 +77,7 @@ class MSG:
 <b>🎟️ {translate_text(language, "payment_monthly_price", price=harga_text)}</b>
 
 <b>💳 {translate_text(language, "payment_methods")}:</b>
- <b>├ QRIS :<a href=https://novus.web.id/support>Lihat Disini</a></b>
+ <b>├ QRIS :<a href=https://novus.web.id/support>{translate_text(language, "payment_qris_link")}</a></b>
  <b>├ GOPAY: <code> 081398871823 </code> </b>
  <b>└ DANA: <code> 081398871823 </code> </b>
  
