@@ -212,7 +212,7 @@ async def user_help(client, message):
             else:
                 help_text = await translate_help_text(
                     language,
-                    HELP_COMMANDS[get_arg(message)].__name__.split(".")[-1],
+                    get_arg(message),
                     help_text,
                 )
             await message.reply(
@@ -272,7 +272,7 @@ async def help_callback(client, callback_query):
         else:
             help_text = await translate_help_text(
                 language,
-                HELP_COMMANDS[module].__name__.split(".")[-1],
+                module,
                 help_text,
             )
         text = help_text.format(next((p) for p in SH))
@@ -282,7 +282,7 @@ async def help_callback(client, callback_query):
                 0,
                 [
                     InlineKeyboardButton(
-                        "🚀 KLIK DISINI",
+                        translate_text(language, "help_buy_ultra"),
                         callback_data="buy_ultra",
                     )
                 ],
