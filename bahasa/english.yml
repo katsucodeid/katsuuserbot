@@ -486,3 +486,7 @@ translations:
   userbot_user_id_label: "User ID:"
   userbot_upgrade_premium: "Upgrade from Premium to Ultra Premium"
   userbot_upgrade_ultra: "Upgrade to Ultra Premium"
+  userbot_api_invalid: "The Telegram API ID or API hash is invalid. Check your configuration and try again."
+  userbot_phone_flood: "Telegram has temporarily limited login attempts for this phone number. Please wait before trying again."
+  userbot_phone_banned: "This phone number is banned from Telegram and cannot be used to create a userbot."
+  userbot_phone_unoccupied: "This phone number is not registered to a Telegram account. Create the Telegram account first, then try again."
