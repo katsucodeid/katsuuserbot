@@ -1,25 +1,31 @@
 # Language Settings
 
-Katsu Userbot currently supports two interface languages:
+Katsu Userbot supports two interface languages:
 
 - `id` — Bahasa Indonesia (default)
 - `en` — English
+
+Language preferences are saved separately for each Telegram user on the main bot and for each userbot account.
 
 ## Main bot
 
 Send `/lang` in the private chat with the main bot, then choose a language from the buttons. You can also use `/lang id` or `/lang en`.
 
-This preference is saved per Telegram user and applies to the main bot interface, including its start menu, help panel, button labels, and translated feature descriptions.
-
 ## Userbot
 
 Send `.lang` from the userbot account to open the language picker. You can also use `.lang id` or `.lang en`. Replace `.` with your configured command prefix if it is different.
 
-The userbot language is saved separately for each userbot account.
+## Localized areas
+
+The language catalogs include the start message, main menu and help controls, module help descriptions, userbot creation and OTP verification, two-step verification, trial access, userbot status and expiration, purchase and payment instructions, Pakasir invoices, promo commands, payment approval, and related notifications.
+
+The Indonesian and English catalogs currently contain 486 matching translation keys. Command names, callback identifiers, database fields, API values, and code identifiers remain unchanged for compatibility.
 
 ## Translation files
 
 - `bahasa/indonesia.yml`
 - `bahasa/english.yml`
 
-Feature help text is loaded from these files. When a feature does not yet have a translation entry, its original module help text is used as a fallback. Command names and command syntax remain unchanged so existing commands continue to work.
+When a translation key is missing in the selected language, Katsu Userbot falls back to the corresponding entry in the other supported language. If neither catalog contains the key, module help falls back to its bundled source text.
+
+For development and validation rules, see [Localization Guidelines](localization-guidelines.md).

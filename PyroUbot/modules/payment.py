@@ -12,12 +12,21 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from pytz import timezone as pytz_timezone
 
 from PyroUbot import *
+from PyroUbot.core.helpers.i18n import translate_text
 from PyroUbot.config import (
     PAKASIR_API_KEY,
     PAKASIR_PAYMENT_METHOD,
     PAKASIR_POLL_INTERVAL,
     PAKASIR_SLUG,
 )
+
+async def _payment_language(user_id):
+    return await ubot.get_language(user_id, scope="user")
+
+
+def _t(language, key, **kwargs):
+    return translate_text(language, key, **kwargs)
+
 
 CONFIRM_PAYMENT = []
 PAYMENT_TIER = {}
@@ -73,37 +82,37 @@ async def _is_auto_payment_enabled():
     return await _get_payment_mode() == PAYMENT_MODE_AUTO
 
 
-def _payment_mode_text(mode: str):
+def _payment_mode_text(mode: str, language="id"):
     if mode == PAYMENT_MODE_MANUAL:
         return (
-            "Manual QRIS",
-            "Pembayaran manual aktif. User wajib scan QRIS manual dan mengirim bukti transaksi ke owner.",
+            translate_text(language, "payment_mode_manual_name"),
+            translate_text(language, "payment_mode_manual_description"),
         )
     return (
-        "Otomatis Pakasir",
-        "Pembayaran otomatis aktif. User scan QR Pakasir, lalu status aktif otomatis tanpa kirim bukti transaksi.",
+        translate_text(language, "payment_mode_auto_name"),
+        translate_text(language, "payment_mode_auto_description"),
     )
 
 
-def _build_payment_mode_buttons(mode: str, include_owner_back: bool = False):
+def _build_payment_mode_buttons(mode: str, include_owner_back: bool = False, language="id"):
     auto_prefix = "✅ " if mode == PAYMENT_MODE_AUTO else ""
     manual_prefix = "✅ " if mode == PAYMENT_MODE_MANUAL else ""
     keyboard = [
         [
             InlineKeyboardButton(
-                f"{auto_prefix}Otomatis Pakasir",
+                f"{auto_prefix}{_t(language, 'payment_mode_auto_name')}",
                 callback_data=f"payment_mode {PAYMENT_MODE_AUTO}",
             )
         ],
         [
             InlineKeyboardButton(
-                f"{manual_prefix}Manual QRIS",
+                f"{manual_prefix}{_t(language, 'payment_mode_manual_name')}",
                 callback_data=f"payment_mode {PAYMENT_MODE_MANUAL}",
             )
         ],
     ]
     if include_owner_back:
-        keyboard.append([InlineKeyboardButton("⬅️ Kembali ke Menu Owner", callback_data="owner_menu_home")])
+        keyboard.append([InlineKeyboardButton(_t("id", "btn_owner_menu"), callback_data="owner_menu_home")])
     return InlineKeyboardMarkup(keyboard)
 
 
@@ -171,18 +180,18 @@ async def _get_promo(code: str):
     return (await _get_promo_codes()).get(code.upper())
 
 
-def _promo_description(promo: dict):
+def _promo_description(promo: dict, language="id"):
     if not promo:
         return "-"
     reward_type = promo.get("type")
     value = int(promo.get("value", 0))
     if reward_type == "days":
-        return f"Bonus akses userbot {value} hari"
+        return _t(language, "promo_bonus_description", days=value)
     if reward_type == "discount_percent":
-        return f"Diskon kode promo {value}%"
+        return _t(language, "promo_percent_description", percent=value)
     if reward_type == "discount_fixed":
-        return f"Diskon kode promo {_format_rupiah(value)}"
-    return "Promo tidak dikenal"
+        return _t(language, "promo_fixed_description", amount=_format_rupiah(value))
+    return _t(language, "promo_unknown")
 
 
 def _promo_extra_days(promo: dict):
@@ -215,18 +224,18 @@ async def _amount_for(tier: str, months: int, promo: dict = None):
     return (await _amount_details(tier, months, promo))["amount"]
 
 
-async def _payment_summary(tier: str, months: int, promo: dict = None):
+async def _payment_summary(tier: str, months: int, promo: dict = None, language="id"):
     detail = await _amount_details(tier, months, promo)
     lines = [
-        f"<b>Nominal Produk:</b> {_format_rupiah(detail['base_amount'])}",
+        f"<b>{_t(language, 'payment_product_amount')}</b> {_format_rupiah(detail['base_amount'])}",
     ]
     if detail["auto_discount"]:
-        lines.append(f"<b>Diskon otomatis:</b> -{_format_rupiah(detail['auto_discount'])}")
+        lines.append(f"<b>{_t(language, 'payment_auto_discount')}</b> -{_format_rupiah(detail['auto_discount'])}")
     if detail["promo_discount"]:
-        lines.append(f"<b>Diskon promo:</b> -{_format_rupiah(detail['promo_discount'])}")
+        lines.append(f"<b>{_t(language, 'payment_promo_discount')}</b> -{_format_rupiah(detail['promo_discount'])}")
     if detail["extra_days"]:
-        lines.append(f"<b>Bonus promo:</b> {detail['extra_days']} hari akses userbot")
-    lines.append(f"<b>Total Bayar:</b> {_format_rupiah(detail['amount'])}")
+        lines.append(f"<b>{_t(language, 'payment_promo_bonus')}</b> {_t(language, 'payment_bonus_days', days=detail['extra_days'])}")
+    lines.append(f"<b>{_t(language, 'payment_total_due')}</b> {_format_rupiah(detail['amount'])}")
     return "\n".join(lines), detail
 
 
@@ -287,6 +296,7 @@ async def _grant_paid_order(client, order, detail=None):
         return False
 
     user_id = int(order["user_id"])
+    language = await _payment_language(user_id)
     tier = _normalise_tier(order.get("tier", "premium"))
     months = int(order.get("months", 1))
     extra_days = int(order.get("extra_days", 0) or 0)
@@ -331,19 +341,19 @@ async def _grant_paid_order(client, order, detail=None):
     )
     await mark_pakasir_order_paid(order["order_id"], detail or {})
 
-    buttons = [[InlineKeyboardButton("🔥 ʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ 🔥", callback_data="buat_ubot")]]
+    buttons = [[InlineKeyboardButton(_t(language, "btn_create_userbot"), callback_data="buat_ubot")]]
     try:
         await bot.send_message(
             user_id,
             f"""
-<blockquote><b>✅ Pembayaran Pakasir berhasil!</b>
+<blockquote><b>✅ {_t(language, 'paid_success')}</b>
 
-<b>Order ID:</b> <code>{order['order_id']}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan{f" + {extra_days} hari bonus" if extra_days else ""}
-<b>Expired:</b> {expired.strftime('%d-%m-%Y')}
+<b>{_t(language, 'order_id_label')}</b> <code>{order['order_id']}</code>
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
+<b>{_t(language, 'expired_label')}</b> {expired.strftime('%d-%m-%Y')}
 
-<b>Status kamu sudah otomatis aktif. Silakan klik tombol di bawah untuk membuat userbot.</b></blockquote>
+<b>{_t(language, 'paid_active_create')}</b></blockquote>
 """,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -357,8 +367,8 @@ async def _grant_paid_order(client, order, detail=None):
 <b>✅ Pakasir payment paid</b>
 <b>Order ID:</b> <code>{order['order_id']}</code>
 <b>User ID:</b> <code>{user_id}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan{f" + {extra_days} hari bonus" if extra_days else ""}
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}{f" + {extra_days} hari bonus" if extra_days else ""}
 <b>Amount:</b> {_format_rupiah(int(order.get('amount', 0)))}
 """.replace(",", "."),
         )
@@ -408,9 +418,10 @@ async def _ensure_pakasir_checker(client):
 
 
 async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
+    language = await _payment_language(user_id)
     tier = _normalise_tier(tier)
     promo = PAYMENT_PROMO.get(user_id)
-    payment_summary, detail = await _payment_summary(tier, months, promo)
+    payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
     order_id = _new_order_id(user_id, tier)
     payment_url = _build_payment_url(order_id, amount)
@@ -455,24 +466,24 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     await _ensure_pakasir_checker(client)
 
     buttons = [
-        [InlineKeyboardButton("✅ Cek Pembayaran", callback_data=f"pakasir_check {order_id}")],
-        [InlineKeyboardButton("❌ Batal", callback_data=f"pakasir_cancel {order_id}")],
+        [InlineKeyboardButton(_t(language, "btn_check_payment"), callback_data=f"pakasir_check {order_id}")],
+        [InlineKeyboardButton(_t(language, "btn_cancel_payment"), callback_data=f"pakasir_cancel {order_id}")],
     ]
     if not payment_number:
-        buttons.insert(0, [InlineKeyboardButton("💳 Bayar via Pakasir", url=payment_url)])
+        buttons.insert(0, [InlineKeyboardButton(_t(language, "btn_pay_pakasir"), url=payment_url)])
 
     caption = f"""
-<blockquote><b>🧾 Invoice Pakasir otomatis</b>
+<blockquote><b>{_t(language, 'invoice_pakasir_title')}</b>
 
-<b>Order ID:</b> <code>{order_id}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>{_t(language, 'order_id_label')}</b> <code>{order_id}</code>
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
 {payment_summary}
-<b>Total Bayar Pakasir:</b> {_format_rupiah(total_payment)}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
-<b>Expired Payment:</b> {expired_at or '-'}
+<b>{_t(language, 'total_pakasir_label')}</b> {_format_rupiah(total_payment)}
+<b>{_t(language, 'promo_label')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
+<b>{_t(language, 'payment_expired_label')}</b> {expired_at or '-'}
 
-<b>Scan QR Pakasir di atas untuk membayar. Setelah membayar, tekan tombol Cek Pembayaran agar status Premium/Ultra aktif otomatis dan tombol buat userbot muncul.</b></blockquote>
+<b>{_t(language, 'scan_pakasir_instructions')}</b></blockquote>
 """.replace(",", ".")
 
     if payment_number:
@@ -486,7 +497,7 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     else:
         await bot.send_message(
             user_id,
-            caption + "\n<b>QR Pakasir belum tersedia dari API. Silakan gunakan tombol Bayar via Pakasir.</b>",
+            caption + "\n<b>{_t(language, 'pakasir_qr_unavailable')}</b>",
             reply_markup=InlineKeyboardMarkup(buttons),
             disable_web_page_preview=True,
         )
@@ -494,22 +505,23 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
 
 
 async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
+    language = await _payment_language(user_id)
     tier = _normalise_tier(tier)
     promo = PAYMENT_PROMO.get(user_id)
-    payment_summary, detail = await _payment_summary(tier, months, promo)
+    payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
     if user_id not in CONFIRM_PAYMENT:
         CONFIRM_PAYMENT.append(user_id)
 
     caption = f"""
-<blockquote><b>🧾 Invoice pembayaran manual</b>
+<blockquote><b>{_t(language, 'invoice_manual_title')}</b>
 
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
 {payment_summary}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
+<b>{_t(language, 'promo_label')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
 
-<b>Scan QRIS di atas untuk membayar, lalu kirim foto/screenshot bukti transaksi di chat ini. Bukti pembayaran akan diteruskan ke owner untuk dicek manual.</b></blockquote>
+<b>{_t(language, 'scan_qris_instructions')}</b></blockquote>
 """.replace(",", ".")
     await bot.send_photo(user_id, photo=MANUAL_QRIS_IMAGE, caption=caption)
 
@@ -517,6 +529,7 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
 @PY.CALLBACK("^(confirm|ultra_confirm|upgrade_confirm)")
 async def _(client, callback_query):
     user_id = int(callback_query.from_user.id)
+    language = await _payment_language(user_id)
     if callback_query.data.startswith("ultra_"):
         PAYMENT_TIER[user_id] = "ultra"
     elif callback_query.data.startswith("upgrade_"):
@@ -526,7 +539,7 @@ async def _(client, callback_query):
 
     if await _is_auto_payment_enabled():
         if not _is_pakasir_ready():
-            return await callback_query.answer("Konfigurasi Pakasir belum lengkap.", show_alert=True)
+            return await callback_query.answer(_t(language, "payment_config_missing"), show_alert=True)
         await callback_query.message.delete()
         await _send_pakasir_invoice(client, user_id, tier, months)
         return
@@ -537,9 +550,10 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("^(kurang|tambah)")
 async def _(client, callback_query):
+    language = await _payment_language(callback_query.from_user.id)
     data = callback_query.data.split()
     if len(data) < 2 or not data[1].isdigit():
-        return await callback_query.answer("Data bulan tidak valid.", show_alert=True)
+        return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
 
     bulan = int(data[1])
     query = data[0]
@@ -552,13 +566,13 @@ async def _(client, callback_query):
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
     PAYMENT_PROMO.pop(callback_query.from_user.id, None)
     promo = PAYMENT_PROMO.get(callback_query.from_user.id)
-    payment_summary, detail = await _payment_summary("premium", bulan, promo)
+    payment_summary, detail = await _payment_summary("premium", bulan, promo, language)
     total_harga = detail["amount"]
-    buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id)
+    buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id, language=language)
     mode = await _get_payment_mode()
-    _, mode_description = _payment_mode_text(mode)
+    _, mode_description = _payment_mode_text(mode, language)
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan)
+        await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan, callback_query.from_user.id)
         + f"\n\n{payment_summary}\n<b>✅ {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
@@ -567,9 +581,10 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("^(ultra_kurang|ultra_tambah|upgrade_kurang|upgrade_tambah)")
 async def _(client, callback_query):
+    language = await _payment_language(callback_query.from_user.id)
     data = callback_query.data.split()
     if len(data) < 2 or not data[1].isdigit():
-        return await callback_query.answer("Data bulan tidak valid.", show_alert=True)
+        return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
 
     bulan = int(data[1])
     query = data[0]
@@ -585,18 +600,19 @@ async def _(client, callback_query):
     PAYMENT_MONTH[callback_query.from_user.id] = bulan
     PAYMENT_PROMO.pop(callback_query.from_user.id, None)
     promo = PAYMENT_PROMO.get(callback_query.from_user.id)
-    payment_summary, detail = await _payment_summary(tier, bulan, promo)
+    payment_summary, detail = await _payment_summary(tier, bulan, promo, language)
     total_harga = detail["amount"]
     buttons = BTN.PLUS_MINUS(
         bulan,
         callback_query.from_user.id,
         callback_prefix="upgrade_" if is_upgrade else "ultra_",
+        language=language,
     )
     label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
     mode = await _get_payment_mode()
-    _, mode_description = _payment_mode_text(mode)
+    _, mode_description = _payment_mode_text(mode, language)
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan)
+        await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan, callback_query.from_user.id)
         + f"\n\n{payment_summary}\n<b>{label} aktif. {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
@@ -605,147 +621,127 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("^(pakasir_check|pakasir_cancel)")
 async def _(client, callback_query):
+    language = await _payment_language(callback_query.from_user.id)
     data = callback_query.data.split(maxsplit=1)
     if len(data) < 2:
-        return await callback_query.answer("Order ID tidak ditemukan.", show_alert=True)
+        return await callback_query.answer(_t(language, "order_missing"), show_alert=True)
 
     action, order_id = data
     order = await get_pakasir_order(order_id)
     if not order:
-        return await callback_query.answer("Invoice tidak ditemukan.", show_alert=True)
+        return await callback_query.answer(_t(language, "invoice_missing"), show_alert=True)
     if callback_query.from_user.id not in {int(order["user_id"]), OWNER_ID}:
-        return await callback_query.answer("Invoice ini bukan milik Anda.", show_alert=True)
+        return await callback_query.answer(_t(language, "invoice_not_yours"), show_alert=True)
 
     if action == "pakasir_cancel":
         if order.get("status") == "paid":
-            return await callback_query.answer("Invoice sudah paid dan tidak bisa dibatalkan.", show_alert=True)
+            return await callback_query.answer(_t(language, "invoice_paid_cancel"), show_alert=True)
         await mark_pakasir_order_failed(order_id, "cancelled", {"cancelled_by": callback_query.from_user.id})
-        await callback_query.message.edit_text(f"❌ Invoice <code>{order_id}</code> dibatalkan.")
+        await callback_query.message.edit_text(_t(language, "invoice_cancelled", order_id=order_id))
         return
 
     if order.get("status") == "paid":
-        return await callback_query.answer("Invoice sudah dibayar dan akses sudah aktif.", show_alert=True)
+        return await callback_query.answer(_t(language, "payment_already_paid"), show_alert=True)
 
-    await callback_query.answer("Sedang mengecek pembayaran ke Pakasir...")
+    await callback_query.answer(_t(language, "payment_checking"))
     status = await _check_single_order(client, order)
     if status == "paid":
         await callback_query.message.edit_text(
             f"✅ Pembayaran <code>{order_id}</code> berhasil. Status akun sudah otomatis aktif."
         )
     else:
-        await callback_query.answer(f"Status pembayaran saat ini: {status}", show_alert=True)
+        await callback_query.answer(_t(language, "payment_status", status=status), show_alert=True)
 
 
 @PY.BOT("buy|beli|upgradeultra")
 @PY.PRIVATE
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     args = message.text.split()
     if len(args) < 2:
         return await message.reply_text(
-            "Format:\n"
-            "/buy premium [bulan] [kode_promo]\n"
-            "/buy ultra [bulan] [kode_promo]\n"
-            "/upgradeultra [bulan] [kode_promo]"
+            _t(language, "buy_usage")
         )
 
     command = args[0].lstrip("/").lower()
     tier = "upgrade" if command == "upgradeultra" else args[1].lower()
     if tier not in {"premium", "ultra", "upgrade"}:
-        return await message.reply_text("Paket harus premium, ultra, atau upgrade.")
+        return await message.reply_text(_t(language, "package_invalid"))
 
     months_arg_index = 1 if command == "upgradeultra" else 2
     months = 1
     if len(args) > months_arg_index:
         if not args[months_arg_index].isdigit():
-            return await message.reply_text("Durasi bulan harus angka.")
+            return await message.reply_text(_t(language, "months_number"))
         months = int(args[months_arg_index])
     if months < 1 or months > 12:
-        return await message.reply_text("Durasi hanya 1 sampai 12 bulan.")
+        return await message.reply_text(_t(language, "months_range"))
 
     promo_code = args[months_arg_index + 1] if len(args) > months_arg_index + 1 else None
     requested_code, promo = await _set_user_promo(message.from_user.id, promo_code)
     if requested_code and not promo:
-        return await message.reply_text(f"Kode promo <code>{requested_code}</code> tidak ditemukan atau tidak aktif.")
+        return await message.reply_text(_t(language, "promo_not_found", code=requested_code))
 
     PAYMENT_TIER[message.from_user.id] = tier
     PAYMENT_MONTH[message.from_user.id] = months
     if await _is_auto_payment_enabled():
         if not _is_pakasir_ready():
-            return await message.reply_text("Konfigurasi Pakasir belum lengkap.")
+            return await message.reply_text(_t(language, "payment_config_missing"))
         await _ensure_pakasir_checker(client)
         await _send_pakasir_invoice(client, message.from_user.id, tier, months)
     else:
         await _send_manual_payment_invoice(message.from_user.id, tier, months)
 
 
-async def _promo_help_text():
+async def _promo_help_text(language="id"):
     config = await _get_auto_discount_config()
-    return f"""
-<blockquote><b>🎟️ Panduan Harga, Diskon, dan Kode Promo</b>
-
-<b>Harga default:</b>
-• Premium: {_format_rupiah(PACKAGE_PRICE['premium'])}/bulan
-• Ultra Premium: {_format_rupiah(PACKAGE_PRICE['ultra'])}/bulan
-• Upgrade Premium ke Ultra: {_format_rupiah(PACKAGE_PRICE['upgrade'])}/bulan
-
-<b>Diskon otomatis saat ini:</b>
-Pembelian lebih dari {_format_rupiah(config['threshold'])} mendapat diskon {config['percent']}%.
-
-<b>Cara beli user:</b>
-• <code>/buy premium 5</code>
-• <code>/buy premium 5 HEMAT5</code>
-• <code>/buy ultra 2 KODEULTRA</code>
-• <code>/upgradeultra 1 KODEUP</code>
-
-<b>Cara atur owner:</b>
-• <code>/setdiskon 40000 12</code> — atur diskon otomatis jika total lebih dari 40.000.
-• <code>/addpromo BONUS5 days 5</code> — kode promo bonus akses userbot 5 hari.
-• <code>/addpromo BONUS30 days 30</code> — kode promo bonus akses userbot 30 hari.
-• <code>/addpromo HEMAT12 percent 12</code> — kode promo diskon 12%.
-• <code>/addpromo POTONG5000 fixed 5000</code> — kode promo potongan harga Rp5.000.
-• <code>/listpromo</code> — lihat semua kode promo.
-• <code>/delpromo KODE</code> — hapus kode promo.</blockquote>
-"""
+    return translate_text(
+        language,
+        "promo_help",
+        premium=_format_rupiah(PACKAGE_PRICE["premium"]),
+        ultra=_format_rupiah(PACKAGE_PRICE["ultra"]),
+        upgrade=_format_rupiah(PACKAGE_PRICE["upgrade"]),
+        threshold=_format_rupiah(config["threshold"]),
+        percent=config["percent"],
+    )
 
 
 @PY.BOT("promohelp|promobantuan")
 async def _(client, message):
-    await message.reply_text(await _promo_help_text())
+    language = await _payment_language(message.from_user.id)
+    await message.reply_text(await _promo_help_text(language))
 
 
 @PY.BOT("setdiskon")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     args = message.text.split()
     if len(args) != 3 or not args[1].isdigit() or not args[2].isdigit():
-        return await message.reply_text("Format: <code>/setdiskon 40000 12</code>")
+        return await message.reply_text(_t(language, "setdiscount_usage"))
     threshold = int(args[1])
     percent = int(args[2])
     if percent < 0 or percent > 100:
-        return await message.reply_text("Persentase diskon harus 0 sampai 100.")
+        return await message.reply_text(_t(language, "discount_percent_range"))
     config = {"threshold": threshold, "percent": percent}
     await set_vars(bot.me.id, AUTO_DISCOUNT_VAR, json.dumps(config))
     await add_owner_audit(message.from_user.id, "auto_discount_changed", message.from_user.id, config)
     await message.reply_text(
-        f"✅ Diskon otomatis diperbarui: pembelian lebih dari {_format_rupiah(threshold)} mendapat diskon {percent}%."
+        _t(language, "discount_updated", amount=_format_rupiah(threshold), percent=percent)
     )
 
 
 @PY.BOT("addpromo|setpromo")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     args = message.text.split()
     if len(args) != 4:
-        return await message.reply_text(
-            "Format:\n"
-            "<code>/addpromo BONUS5 days 5</code>\n"
-            "<code>/addpromo HEMAT12 percent 12</code>\n"
-            "<code>/addpromo POTONG5000 fixed 5000</code>"
-        )
+        return await message.reply_text(_t(language, "addpromo_usage"))
     code = args[1].upper()
     reward_type = args[2].lower()
     if not args[3].isdigit():
-        return await message.reply_text("Nilai reward harus angka.")
+        return await message.reply_text(_t(language, "reward_number"))
     value = int(args[3])
     type_map = {
         "day": "days",
@@ -760,74 +756,78 @@ async def _(client, message):
     }
     mapped_type = type_map.get(reward_type)
     if not mapped_type:
-        return await message.reply_text("Tipe reward harus <code>days</code>, <code>percent</code>, atau <code>fixed</code>.")
+        return await message.reply_text(_t(language, "reward_type"))
     if mapped_type == "discount_percent" and value > 100:
-        return await message.reply_text("Diskon persen maksimal 100.")
+        return await message.reply_text(_t(language, "discount_max"))
     promos = await _get_promo_codes()
     promos[code] = {"type": mapped_type, "value": value}
     await set_vars(bot.me.id, PROMO_CODES_VAR, json.dumps(promos))
     await add_owner_audit(message.from_user.id, "promo_saved", message.from_user.id, {"code": code, **promos[code]})
-    await message.reply_text(f"✅ Kode promo <code>{code}</code> disimpan: {_promo_description(promos[code])}.")
+    await message.reply_text(_t(language, "promo_saved", code=code, description=_promo_description(promos[code], language)))
 
 
 @PY.BOT("delpromo")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     args = message.text.split(maxsplit=1)
     if len(args) != 2:
-        return await message.reply_text("Format: <code>/delpromo KODE</code>")
+        return await message.reply_text(_t(language, "delpromo_usage"))
     code = args[1].strip().upper()
     promos = await _get_promo_codes()
     if code not in promos:
-        return await message.reply_text(f"Kode promo <code>{code}</code> tidak ditemukan.")
+        return await message.reply_text(_t(language, "promo_not_found", code=code))
     removed = promos.pop(code)
     await set_vars(bot.me.id, PROMO_CODES_VAR, json.dumps(promos))
     await add_owner_audit(message.from_user.id, "promo_deleted", message.from_user.id, {"code": code, **removed})
-    await message.reply_text(f"✅ Kode promo <code>{code}</code> dihapus.")
+    await message.reply_text(_t(language, "promo_deleted", code=code))
 
 
 @PY.BOT("listpromo")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     promos = await _get_promo_codes()
     if not promos:
-        return await message.reply_text("Belum ada kode promo. Gunakan <code>/addpromo</code> untuk membuatnya.")
-    lines = ["<b>🎟️ Daftar kode promo aktif:</b>"]
+        return await message.reply_text(_t(language, "promo_none"))
+    lines = [_t(language, "promo_list_title")]
     for code, promo in sorted(promos.items()):
-        lines.append(f"• <code>{code}</code> — {_promo_description(promo)}")
+        lines.append(f"• <code>{code}</code> — {_promo_description(promo, language)}")
     await message.reply_text("\n".join(lines))
 
 
 @PY.BOT("paymentmode|modebayar")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     mode = await _get_payment_mode()
-    label, description = _payment_mode_text(mode)
+    label, description = _payment_mode_text(mode, language)
     await message.reply_text(
         f"""
-<blockquote><b>⚙️ Mode Pembayaran Userbot</b>
+<blockquote><b>{_t(language, 'payment_mode_title')}</b>
 
-<b>Status saat ini:</b> {label}
-<b>Deskripsi:</b> {description}
+<b>{_t(language, 'payment_mode_current')}</b> {label}
+<b>{_t(language, 'payment_mode_description')}</b> {description}
 
-<b>Pilih tombol di bawah untuk mengaktifkan/menonaktifkan pembayaran otomatis atau manual.</b></blockquote>
+<b>{_t(language, 'payment_mode_instructions')}</b></blockquote>
 """,
-        reply_markup=_build_payment_mode_buttons(mode),
+        reply_markup=_build_payment_mode_buttons(mode, language=language),
     )
 
 
 @PY.CALLBACK("^payment_mode")
 async def _(client, callback_query):
+    language = await _payment_language(callback_query.from_user.id)
     if callback_query.from_user.id != OWNER_ID:
-        return await callback_query.answer("Hanya owner yang dapat mengubah mode pembayaran.", show_alert=True)
+        return await callback_query.answer(_t(language, "owner_only"), show_alert=True)
 
     data = callback_query.data.split(maxsplit=1)
     if len(data) < 2 or data[1] not in {PAYMENT_MODE_AUTO, PAYMENT_MODE_MANUAL}:
-        return await callback_query.answer("Mode pembayaran tidak valid.", show_alert=True)
+        return await callback_query.answer(_t(language, "mode_invalid"), show_alert=True)
 
     mode = data[1]
     await set_vars(bot.me.id, PAYMENT_MODE_VAR, mode)
-    label, description = _payment_mode_text(mode)
+    label, description = _payment_mode_text(mode, language)
     await add_owner_audit(
         callback_query.from_user.id,
         "payment_mode_changed",
@@ -840,22 +840,23 @@ async def _(client, callback_query):
         for button in row
     )
     updated_text = f"""
-<blockquote><b>✅ Mode pembayaran diperbarui</b>
+<blockquote><b>{_t(language, 'mode_updated')}</b>
 
-<b>Status sekarang:</b> {label}
-<b>Deskripsi:</b> {description}</blockquote>
+<b>{_t(language, 'mode_current')}</b> {label}
+<b>{_t(language, 'payment_mode_description')}</b> {description}</blockquote>
 """
-    updated_markup = _build_payment_mode_buttons(mode, include_owner_back=include_owner_back)
+    updated_markup = _build_payment_mode_buttons(mode, include_owner_back=include_owner_back, language=language)
     if getattr(callback_query.message, "photo", None) or getattr(callback_query.message, "caption", None):
         await callback_query.message.edit_caption(updated_text, reply_markup=updated_markup)
     else:
         await callback_query.message.edit_text(updated_text, reply_markup=updated_markup)
-    await callback_query.answer(f"Mode pembayaran: {label}")
+    await callback_query.answer(_t(language, "payment_mode_label", label=label))
 
 
 @bot.on_message(filters.private & (filters.photo | filters.document), group=0)
 async def _(client, message):
     user_id = message.from_user.id if message.from_user else 0
+    language = await _payment_language(user_id) if user_id else "id"
     if user_id not in CONFIRM_PAYMENT:
         return
 
@@ -867,23 +868,24 @@ async def _(client, message):
     tier = _normalise_tier(PAYMENT_TIER.get(user_id, "premium"))
     months = int(PAYMENT_MONTH.get(user_id, 1))
     promo = PAYMENT_PROMO.get(user_id)
-    payment_summary, detail = await _payment_summary(tier, months, promo)
+    payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
     payment_tier = "ultra" if tier in {"ultra", "upgrade"} else "premium"
     user_name = f"{message.from_user.first_name or ''} {message.from_user.last_name or ''}".strip()
     caption = f"""
-<blockquote><b>📥 Bukti pembayaran manual masuk</b>
+<blockquote><b>{_t(language, 'receipt_title')}</b>
 
-<b>User:</b> <a href=tg://user?id={user_id}>{user_name or user_id}</a>
-<b>User ID:</b> <code>{user_id}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>{_t(language, 'receipt_user')}</b> <a href=tg://user?id={user_id}>{user_name or user_id}</a>
+<b>{_t(language, 'receipt_user_id')}</b> <code>{user_id}</code>
+<b>{_t(language, 'receipt_package')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'receipt_duration')}</b> {months}
 {payment_summary}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
+<b>{_t(language, 'receipt_promo')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
 
-<b>Pilih durasi pada tombol untuk menyetujui, atau tolak pembayaran.</b></blockquote>
+<b>{_t(language, 'receipt_instructions')}</b></blockquote>
 """.replace(",", ".")
-    buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier)
+    owner_language = await _payment_language(OWNER_ID)
+    buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier, language=owner_language)
 
     try:
         if message.photo:
@@ -891,22 +893,23 @@ async def _(client, message):
         else:
             await bot.send_document(OWNER_ID, message.document.file_id, caption=caption, reply_markup=buttons)
     except Exception as error:
-        return await message.reply_text(f"❌ Gagal mengirim bukti ke owner: <code>{error}</code>")
+        return await message.reply_text(_t(language, "receipt_forward_failed", error=error))
 
     CONFIRM_PAYMENT.remove(user_id)
     await message.reply_text(
-        "✅ Bukti pembayaran sudah dikirim ke owner. Mohon tunggu konfirmasi manual."
+        _t(language, "receipt_sent")
     )
 
 
 @PY.BOT("pakasirpending")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     await _ensure_pakasir_checker(client)
-    orders = await get_pending_pakasir_orders(limit=10)
+    orders = await get_pending_pakasir_orders(limit=10
     if not orders:
-        return await message.reply_text("Tidak ada invoice Pakasir pending.")
-    lines = ["<b>Invoice Pakasir pending:</b>"]
+        return await message.reply_text(_t(language, "no_pending_invoices"))
+    lines = [_t(language, "pending_invoices_title")]
     for order in orders:
         lines.append(
             f"• <code>{order['order_id']}</code> | <code>{order['user_id']}</code> | {order['tier']} | Rp{int(order['amount']):,}".replace(",", ".")
@@ -917,12 +920,13 @@ async def _(client, message):
 @PY.BOT("pakasirsim")
 @PY.OWNER
 async def _(client, message):
+    language = await _payment_language(message.from_user.id)
     args = message.text.split(maxsplit=1)
     if len(args) < 2:
-        return await message.reply_text("Format: /pakasirsim ORDER_ID")
+        return await message.reply_text(_t(language, "simulation_usage"))
     order = await get_pakasir_order(args[1])
     if not order:
-        return await message.reply_text("Invoice tidak ditemukan.")
+        return await message.reply_text(_t(language, "invoice_missing"))
     payload = {
         "project": PAKASIR_SLUG,
         "order_id": order["order_id"],
@@ -930,60 +934,57 @@ async def _(client, message):
         "api_key": PAKASIR_API_KEY,
     }
     result = await _request_json("POST", f"{PAKASIR_BASE_URL}/api/paymentsimulation", json=payload)
-    await message.reply_text(f"Simulasi dikirim. Response: <code>{result}</code>")
+    await message.reply_text(_t(language, "simulation_sent", result=result))
 
 
 @PY.CALLBACK("^(success|success_ultra|failed|home)")
 async def _(client, callback_query):
+    language = await _payment_language(callback_query.from_user.id)
     query = callback_query.data.split()
     if len(query) < 2:
-        return await callback_query.answer("Data tombol tidak lengkap.", show_alert=True)
+        return await callback_query.answer(_t(language, "button_data_missing"), show_alert=True)
 
     action = query[0]
     try:
         get_user = await bot.get_users(int(query[1]))
     except Exception as error:
-        return await callback_query.answer(f"User tidak ditemukan: {error}", show_alert=True)
+        return await callback_query.answer(_t(language, "user_not_found", error=error), show_alert=True)
 
     if action in {"success", "success_ultra", "failed"} and callback_query.from_user.id != OWNER_ID:
-        return await callback_query.answer("Hanya owner yang dapat memproses pembayaran.", show_alert=True)
+        return await callback_query.answer(_t(language, "owner_only"), show_alert=True)
 
     if action in {"success", "success_ultra", "failed"}:
-        await callback_query.answer("Memproses pembayaran...")
+        await callback_query.answer(_t(language, "payment_processing"))
 
     if action in {"success", "success_ultra"}:
         if len(query) < 3:
-            return await callback_query.answer("Data bulan tidak lengkap.", show_alert=True)
+            return await callback_query.answer(_t(language, "months_data_missing"), show_alert=True)
         try:
             months = int(query[2])
             if months < 1:
                 raise ValueError
         except (TypeError, ValueError):
-            return await callback_query.answer("Data bulan tidak valid.", show_alert=True)
+            return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
 
+        target_language = await _payment_language(get_user.id)
         is_ultra = action == "success_ultra"
         selected_tier = _normalise_tier(PAYMENT_TIER.get(get_user.id, "ultra" if is_ultra else "premium"))
         invoice_tier = "ultra" if selected_tier in {"ultra", "upgrade"} else "premium"
         promo = PAYMENT_PROMO.get(get_user.id)
         invoice_amount = await _amount_for(selected_tier, months, promo)
         extra_days = _promo_extra_days(promo)
-        buttons = [[InlineKeyboardButton("🔥 ʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ 🔥", callback_data="buat_ubot")]]
+        buttons = [[InlineKeyboardButton(_t(target_language, "btn_create_userbot"), callback_data="buat_ubot")]]
         try:
             if is_ultra:
                 await bot.send_message(
                     get_user.id,
-                    "⚡️ <b>Pembelian/Peningkatan Ultra Premium Berhasil</b>\n\n"
-                    f"Akun kamu sekarang menjadi Ultra Premium dengan durasi: <b>{months} bulan</b>.",
+                    _t(target_language, "payment_ultra_success", months=months),
                     reply_markup=InlineKeyboardMarkup(buttons),
                 )
             else:
                 await bot.send_message(
                     get_user.id,
-                    """
-<blockquote><b>✅ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴀɴᴅᴀ ʙᴇʀʜᴀsɪʟ ᴅɪᴋᴏɴꜰɪʀᴍᴀsɪ</b>
-
-<b>💬 sᴇᴋᴀʀᴀɴɢ ᴀɴᴅᴀ ʙɪsᴀ ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ</b></blockquote>
-""",
+                    _t(target_language, "payment_premium_success"),
                     reply_markup=InlineKeyboardMarkup(buttons),
                 )
         except Exception:
@@ -1015,7 +1016,7 @@ async def _(client, callback_query):
             PAYMENT_PROMO.pop(get_user.id, None)
             return await _edit_payment_message(
                 callback_query,
-                f"✅ {get_user.first_name} {get_user.last_name or ''} dikonfirmasi menjadi ULTRA PREMIUM selama {months} bulan.",
+                _t(language, "owner_confirmed_ultra", name=f"{get_user.first_name} {get_user.last_name or ''}".strip(), months=months),
             )
 
         await add_to_vars(client.me.id, "PREM_USERS", get_user.id)
@@ -1039,21 +1040,16 @@ async def _(client, callback_query):
         PAYMENT_PROMO.pop(get_user.id, None)
         return await _edit_payment_message(
             callback_query,
-            f"""
-<blockquote><b>✅ {get_user.first_name} {get_user.last_name or ''} ᴅɪᴛᴀᴍʙᴀʜᴋᴀɴ ᴋᴇ ᴀɴɢɢᴏᴛᴀ ᴘʀᴇᴍɪᴜᴍ selama {months} bulan</b></blockquote>
-""",
+            _t(language, "owner_confirmed_premium", name=f"{get_user.first_name} {get_user.last_name or ''}".strip(), months=months),
         )
 
     if action == "failed":
-        buttons = [[InlineKeyboardButton("💳 ʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ 💳", callback_data="bayar_dulu")]]
+        target_language = await _payment_language(get_user.id)
+        buttons = [[InlineKeyboardButton(_t(target_language, "btn_pay_now"), callback_data="bayar_dulu")]]
         try:
             await bot.send_message(
                 get_user.id,
-                """
-<b>❌ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴀɴᴅᴀ ᴛɪᴅᴀᴋ ʙɪsᴀ ᴅɪᴋᴏɴꜰɪʀᴍᴀsɪ</b>
-
-<b>💬 sɪʟᴀʜᴋᴀɴ ʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴅᴇɴɢᴀɴ ʙᴇɴᴀʀ</b>
-""",
+                _t(target_language, "payment_rejected"),
                 reply_markup=InlineKeyboardMarkup(buttons),
             )
         except Exception:

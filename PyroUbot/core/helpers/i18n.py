@@ -477,9 +477,11 @@ def language_label(locale):
 
 def translate_text(locale, key, **kwargs):
     locale = normalize_language(locale)
-    text = TRANSLATIONS.get(key, {}).get(locale)
+    translations = TRANSLATIONS.get(key, {})
+    text = translations.get(locale)
     if text is None:
-        text = TRANSLATIONS.get(key, {}).get(DEFAULT_LANGUAGE, key)
+        fallback_locale = "en" if locale == "id" else "id"
+        text = translations.get(fallback_locale, key)
     return text.format(**kwargs) if kwargs else text
 
 
@@ -515,7 +517,12 @@ async def translate_help_text(locale, module_name, help_text):
     module_key = normalize_module_key(module_name)
     local_keys = (f"help_{module_key}", f"{module_key}_help")
     for key in local_keys:
-        translated = TRANSLATIONS.get(key, {}).get(locale)
+        translations = TRANSLATIONS.get(key, {})
+        translated = translations.get(locale)
+        if translated:
+            return translated
+        fallback_locale = "en" if locale == "id" else "id"
+        translated = translations.get(fallback_locale)
         if translated:
             return translated
 
