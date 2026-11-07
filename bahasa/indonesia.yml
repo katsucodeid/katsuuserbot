@@ -486,3 +486,7 @@ translations:
   userbot_user_id_label: "ID Pengguna:"
   userbot_upgrade_premium: "Tingkatkan Premium ke Ultra Premium"
   userbot_upgrade_ultra: "Tingkatkan ke Ultra Premium"
+  userbot_api_invalid: "API ID atau API hash Telegram tidak valid. Periksa konfigurasi Anda lalu coba kembali."
+  userbot_phone_flood: "Telegram membatasi sementara percobaan login untuk nomor ini. Silakan tunggu sebelum mencoba kembali."
+  userbot_phone_banned: "Nomor telepon ini diblokir oleh Telegram dan tidak dapat digunakan untuk membuat userbot."
+  userbot_phone_unoccupied: "Nomor telepon ini belum terdaftar pada akun Telegram. Buat akun Telegram terlebih dahulu, lalu coba kembali."
