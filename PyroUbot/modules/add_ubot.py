@@ -303,7 +303,7 @@ async def _(client, callback_query):
         )
     except asyncio.TimeoutError:
         return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
-    if await is_cancel(callback_query, phone.text):
+    if await is_cancel(callback_query, phone.text, language):
         return
     phone_number = phone.text
     new_client = Ubot(
@@ -336,12 +336,12 @@ async def _(client, callback_query):
         return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
     try:
         sent_code = {
-            SentCodeType.APP: "<a href=tg://openmessage?user_id=777000>ᴀᴋᴜɴ ᴛᴇʟᴇɢʀᴀᴍ</a> ʀᴇsᴍɪ",
-            SentCodeType.SMS: "sᴍs ᴀɴᴅᴀ",
-            SentCodeType.CALL: "ᴘᴀɴɢɢɪʟᴀɴ ᴛᴇʟᴘᴏɴ",
-            SentCodeType.FLASH_CALL: "ᴘᴀɴɢɢɪʟᴀɴ ᴋɪʟᴀᴛ ᴛᴇʟᴇᴘᴏɴ",
-            SentCodeType.FRAGMENT_SMS: "ꜰʀᴀɢᴍᴇɴᴛ sᴍs",
-            SentCodeType.EMAIL_CODE: "ᴇᴍᴀɪʟ ᴀɴᴅᴀ",
+            SentCodeType.APP: f'<a href=tg://openmessage?user_id=777000>{_t(language, "userbot_otp_app")}</a>',
+            SentCodeType.SMS: _t(language, "userbot_otp_sms"),
+            SentCodeType.CALL: _t(language, "userbot_otp_call"),
+            SentCodeType.FLASH_CALL: _t(language, "userbot_otp_flash_call"),
+            SentCodeType.FRAGMENT_SMS: _t(language, "userbot_otp_fragment"),
+            SentCodeType.EMAIL_CODE: _t(language, "userbot_otp_email"),
         }
         await get_otp.delete()
         otp = await bot.ask(
@@ -354,8 +354,8 @@ async def _(client, callback_query):
             timeout=300,
         )
     except asyncio.TimeoutError:
-        return await bot.send_message(user_id, "<blockquote>✮ ᴘᴇᴍʙᴀᴛᴀʟᴀɴ ᴏᴛᴏᴍᴀᴛɪꜱ!\n✮ ɢᴜɴᴀᴋᴀɴ /ꜱᴛᴀʀᴛ ᴜɴᴛᴜᴋ ᴍᴇᴍᴜʟᴀɪ ᴜʟᴀɴɢ</blockquote>")
-    if await is_cancel(callback_query, otp.text):
+        return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
+    if await is_cancel(callback_query, otp.text, language):
         return
     otp_code = otp.text
     try:
@@ -369,37 +369,37 @@ async def _(client, callback_query):
     except PhoneCodeExpired as PCE:
         return await bot.send_message(user_id, PCE)
     except BadRequest as error:
-        return await bot.send_message(user_id, f"ERROR: {error}")
+        return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
     except SessionPasswordNeeded:
         try:
             two_step_code = await bot.ask(
                 user_id,
-                "✮ ᴀᴋᴜɴ ᴀɴᴅᴀ ᴛᴇʟᴀʜ ᴍᴇɴɢᴀᴋᴛɪꜰᴋᴀɴ ᴠᴇʀɪꜰɪᴋᴀsɪ ᴅᴜᴀ ʟᴀɴɢᴋᴀʜ. sɪʟᴀʜᴋᴀɴ ᴋɪʀɪᴍᴋᴀɴ ᴘᴀssᴡᴏʀᴅɴʏᴀ.\n\n✮ ɢᴜɴᴀᴋᴀɴ /cancel ᴜɴᴛᴜᴋ ᴍᴇᴍʙᴀᴛᴀʟᴋᴀɴ ᴘʀᴏsᴇs ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ</b>",
+                _t(language, "userbot_two_step_prompt"),
                 timeout=300,
             )
         except asyncio.TimeoutError:
-            return await bot.send_message(user_id, "<blockquote>✮ᴘᴇᴍʙᴀᴛᴀʟᴀɴ ᴏᴛᴏᴍᴀᴛɪꜱ!\n✮ ɢᴜɴᴀᴋᴀɴ /ꜱᴛᴀʀᴛ ᴜɴᴛᴜᴋ ᴍᴇᴍᴜʟᴀɪ ᴜʟᴀɴɢ</blockquote>")
-        if await is_cancel(callback_query, two_step_code.text):
+            return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
+        if await is_cancel(callback_query, two_step_code.text, language):
             return
         new_code = two_step_code.text
         try:
             await new_client.check_password(new_code)
         except Exception as error:
-            return await bot.send_message(user_id, f"ERROR: {error}")
+            return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
     session_string = await new_client.export_session_string()
     await new_client.disconnect()
     new_client.storage.session_string = session_string
     new_client.in_memory = False
     bot_msg = await bot.send_message(
         user_id,
-        "sᴇᴅᴀɴɢ ᴍᴇᴍᴘʀᴏsᴇs....\n\n✮ sɪʟᴀʜᴋᴀɴ ᴛᴜɴɢɢᴜ sᴇʙᴇɴᴛᴀʀ",
+        _t(language, "userbot_processing"),
         disable_web_page_preview=True,
     )
     await new_client.start()
     if not user_id == new_client.me.id:
         ubot._ubot.remove(new_client)
         return await bot_msg.edit(
-            "<b>✮ ʜᴀʀᴀᴘ ɢᴜɴᴀᴋᴀɴ ɴᴏᴍᴇʀ ᴛᴇʟᴇɢʀᴀᴍ ᴀɴᴅᴀ ᴅɪ ᴀᴋᴜɴ ᴀɴᴅᴀ sᴀᴀᴛ ɪɴɪ ᴅᴀɴ ʙᴜᴋᴀɴ ɴᴏᴍᴇʀ ᴛᴇʟᴇɢʀᴀᴍ ᴅᴀʀɪ ᴀᴋᴜɴ ʟᴀɪɴ</>"
+            _t(language, "userbot_wrong_account")
         )
     await add_ubot(
         user_id=int(new_client.me.id),
@@ -454,10 +454,10 @@ async def _(client, callback_query):
         disable_web_page_preview=True,
 )
 
-async def is_cancel(callback_query, text):
+async def is_cancel(callback_query, text, language="id"):
     if text.startswith("/cancel"):
         await bot.send_message(
-            callback_query.from_user.id, "<blockquote>✮ ᴘᴇᴍʙᴀᴛᴀʟᴀɴ ᴏᴛᴏᴍᴀᴛɪꜱ!\n✮ɢᴜɴᴀᴋᴀɴ /ꜱᴛᴀʀᴛ ᴜɴᴛᴜᴋ ᴍᴇᴍᴜʟᴀɪ ᴜʟᴀɴɢ</blockquote>"
+            callback_query.from_user.id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>"
         )
         return True
     return False
