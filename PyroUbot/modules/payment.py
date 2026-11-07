@@ -367,8 +367,8 @@ async def _grant_paid_order(client, order, detail=None):
 <b>✅ Pakasir payment paid</b>
 <b>Order ID:</b> <code>{order['order_id']}</code>
 <b>User ID:</b> <code>{user_id}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan{f" + {extra_days} hari bonus" if extra_days else ""}
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}{f" + {extra_days} hari bonus" if extra_days else ""}
 <b>Amount:</b> {_format_rupiah(int(order.get('amount', 0)))}
 """.replace(",", "."),
         )
@@ -473,17 +473,17 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
         buttons.insert(0, [InlineKeyboardButton(_t(language, "btn_pay_pakasir"), url=payment_url)])
 
     caption = f"""
-<blockquote><b>🧾 Invoice Pakasir otomatis</b>
+<blockquote><b>{_t(language, 'invoice_pakasir_title')}</b>
 
-<b>Order ID:</b> <code>{order_id}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>{_t(language, 'order_id_label')}</b> <code>{order_id}</code>
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
 {payment_summary}
-<b>Total Bayar Pakasir:</b> {_format_rupiah(total_payment)}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
-<b>Expired Payment:</b> {expired_at or '-'}
+<b>{_t(language, 'total_pakasir_label')}</b> {_format_rupiah(total_payment)}
+<b>{_t(language, 'promo_label')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
+<b>{_t(language, 'payment_expired_label')}</b> {expired_at or '-'}
 
-<b>Scan QR Pakasir di atas untuk membayar. Setelah membayar, tekan tombol Cek Pembayaran agar status Premium/Ultra aktif otomatis dan tombol buat userbot muncul.</b></blockquote>
+<b>{_t(language, 'scan_pakasir_instructions')}</b></blockquote>
 """.replace(",", ".")
 
     if payment_number:
@@ -497,7 +497,7 @@ async def _send_pakasir_invoice(client, user_id: int, tier: str, months: int):
     else:
         await bot.send_message(
             user_id,
-            caption + "\n<b>QR Pakasir belum tersedia dari API. Silakan gunakan tombol Bayar via Pakasir.</b>",
+            caption + "\n<b>{_t(language, 'pakasir_qr_unavailable')}</b>",
             reply_markup=InlineKeyboardMarkup(buttons),
             disable_web_page_preview=True,
         )
@@ -514,14 +514,14 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
         CONFIRM_PAYMENT.append(user_id)
 
     caption = f"""
-<blockquote><b>🧾 Invoice pembayaran manual</b>
+<blockquote><b>{_t(language, 'invoice_manual_title')}</b>
 
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
 {payment_summary}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
+<b>{_t(language, 'promo_label')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
 
-<b>Scan QRIS di atas untuk membayar, lalu kirim foto/screenshot bukti transaksi di chat ini. Bukti pembayaran akan diteruskan ke owner untuk dicek manual.</b></blockquote>
+<b>{_t(language, 'scan_qris_instructions')}</b></blockquote>
 """.replace(",", ".")
     await bot.send_photo(user_id, photo=MANUAL_QRIS_IMAGE, caption=caption)
 
@@ -797,7 +797,7 @@ async def _(client, message):
         return await message.reply_text(_t(language, "promo_none"))
     lines = [_t(language, "promo_list_title")]
     for code, promo in sorted(promos.items()):
-        lines.append(f"• <code>{code}</code> — {_promo_description(promo)}")
+        lines.append(f"• <code>{code}</code> — {_promo_description(promo, language)}")
     await message.reply_text("\n".join(lines))
 
 
@@ -809,12 +809,12 @@ async def _(client, message):
     label, description = _payment_mode_text(mode, language)
     await message.reply_text(
         f"""
-<blockquote><b>⚙️ Mode Pembayaran Userbot</b>
+<blockquote><b>{_t(language, 'payment_mode_title')}</b>
 
-<b>Status saat ini:</b> {label}
-<b>Deskripsi:</b> {description}
+<b>{_t(language, 'payment_mode_current')}</b> {label}
+<b>{_t(language, 'payment_mode_description')}</b> {description}
 
-<b>Pilih tombol di bawah untuk mengaktifkan/menonaktifkan pembayaran otomatis atau manual.</b></blockquote>
+<b>{_t(language, 'payment_mode_instructions')}</b></blockquote>
 """,
         reply_markup=_build_payment_mode_buttons(mode),
     )
@@ -845,17 +845,17 @@ async def _(client, callback_query):
         for button in row
     )
     updated_text = f"""
-<blockquote><b>✅ Mode pembayaran diperbarui</b>
+<blockquote><b>{_t(language, 'mode_updated')}</b>
 
-<b>Status sekarang:</b> {label}
-<b>Deskripsi:</b> {description}</blockquote>
+<b>{_t(language, 'mode_current')}</b> {label}
+<b>{_t(language, 'payment_mode_description')}</b> {description}</blockquote>
 """
     updated_markup = _build_payment_mode_buttons(mode, include_owner_back=include_owner_back)
     if getattr(callback_query.message, "photo", None) or getattr(callback_query.message, "caption", None):
         await callback_query.message.edit_caption(updated_text, reply_markup=updated_markup)
     else:
         await callback_query.message.edit_text(updated_text, reply_markup=updated_markup)
-    await callback_query.answer(f"Mode pembayaran: {label}")
+    await callback_query.answer(_t(language, "payment_mode_label", label=label))
 
 
 @bot.on_message(filters.private & (filters.photo | filters.document), group=0)
@@ -882,10 +882,10 @@ async def _(client, message):
 
 <b>User:</b> <a href=tg://user?id={user_id}>{user_name or user_id}</a>
 <b>User ID:</b> <code>{user_id}</code>
-<b>Paket:</b> {PACKAGE_LABEL[tier]}
-<b>Durasi:</b> {months} bulan
+<b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
+<b>{_t(language, 'duration_label')}</b> {months}
 {payment_summary}
-<b>Promo:</b> {promo.get('code') if promo else '-'} ({_promo_description(promo)})
+<b>{_t(language, 'promo_label')}</b> {promo.get('code') if promo else '-'} ({_promo_description(promo, language)})
 
 <b>Pilih durasi pada tombol untuk menyetujui, atau tolak pembayaran.</b></blockquote>
 """.replace(",", ".")
@@ -952,13 +952,13 @@ async def _(client, callback_query):
     try:
         get_user = await bot.get_users(int(query[1]))
     except Exception as error:
-        return await callback_query.answer(f"User tidak ditemukan: {error}", show_alert=True)
+        return await callback_query.answer(_t(language, "user_not_found", error=error), show_alert=True)
 
     if action in {"success", "success_ultra", "failed"} and callback_query.from_user.id != OWNER_ID:
-        return await callback_query.answer("Hanya owner yang dapat memproses pembayaran.", show_alert=True)
+        return await callback_query.answer(_t(language, "owner_only"), show_alert=True)
 
     if action in {"success", "success_ultra", "failed"}:
-        await callback_query.answer("Memproses pembayaran...")
+        await callback_query.answer(_t(language, "payment_processing"))
 
     if action in {"success", "success_ultra"}:
         if len(query) < 3:
