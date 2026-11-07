@@ -484,3 +484,5 @@ translations:
   userbot_expired_message: "Masa aktif userbot Anda telah berakhir."
   userbot_list_title: "Userbot {current} dari {total}"
   userbot_user_id_label: "ID Pengguna:"
+  userbot_upgrade_premium: "Tingkatkan Premium ke Ultra Premium"
+  userbot_upgrade_ultra: "Tingkatkan ke Ultra Premium"
