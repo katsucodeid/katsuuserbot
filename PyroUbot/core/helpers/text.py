@@ -25,12 +25,12 @@ async def get_owner_link():
 
 
 class MSG:     
-    def EXP_MSG_UBOT(X):
+    def EXP_MSG_UBOT(X, language="id"):
         return f"""
-<blockquote><b>❏ ᴘᴇᴍʙᴇʀɪᴛᴀʜᴜᴀɴ</b>
-<b>├ ᴀᴋᴜɴ:</b> <a href=tg://user?id={X.me.id}>{X.me.first_name} {X.me.last_name or ''}</a>
-<b>├ ɪᴅ:</b> <code>{X.me.id}</code>
-<b>╰ ᴍᴀsᴀ ᴀᴋᴛɪꜰ ᴛᴇʟᴀʜ ʜᴀʙɪs</b></blockquote>
+<blockquote><b>{translate_text(language, "userbot_expired_title")}</b>
+<b>├ {translate_text(language, "userbot_account_label")}</b> <a href=tg://user?id={X.me.id}>{X.me.first_name} {X.me.last_name or ''}</a>
+<b>├ {translate_text(language, "userbot_id_label")}</b> <code>{X.me.id}</code>
+<b>╰ {translate_text(language, "userbot_expired_message")}</b></blockquote>
 """
 
     async def START(message):
@@ -89,11 +89,12 @@ OWNER BOT : {owner_link}
 <b>🛍 {translate_text(language, "payment_confirm")}</b></blockquote>
 """
 
-    async def UBOT(count):
+    async def UBOT(count, language="id"):
+        userbot = ubot._ubot[int(count)]
         return f"""
-<blockquote><b>╭〢 ᴛʜʀᴇᴇʙᴏᴛ ᴋᴇ </b> <code>{int(count) + 1}/{len(ubot._ubot)}</code>
-<b> ├〢 ᴀᴄᴄᴏᴜɴᴛ </b> <a href=tg://user?id={ubot._ubot[int(count)].me.id}>{ubot._ubot[int(count)].me.first_name} {ubot._ubot[int(count)].me.last_name or ''}</a> 
-<b> ╰〢ᴜsᴇʀ ɪᴅ </b> <code>{ubot._ubot[int(count)].me.id}</code></blockquote>
+<blockquote><b>╭〢 {translate_text(language, "userbot_list_title", current=int(count) + 1, total=len(ubot._ubot))}</b>
+<b>├ {translate_text(language, "userbot_account_label")}</b> <a href=tg://user?id={userbot.me.id}>{userbot.me.first_name} {userbot.me.last_name or ''}</a>
+<b>╰ {translate_text(language, "userbot_user_id_label")}</b> <code>{userbot.me.id}</code></blockquote>
 """
 
     async def POLICY(user_id=None):
