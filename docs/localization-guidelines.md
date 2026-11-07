@@ -25,12 +25,20 @@ Feature commands, callback identifiers, database fields, API values, and code id
 6. Keep command names, command arguments, callback data, URLs, and API identifiers unchanged. Translate only the visible label or explanatory text.
 7. For module help, add `help_<module_file_name>` to both language catalogs. Preserve the `{0}` prefix placeholder and all command examples.
 
-## Validation
+## Validation and auditing
 
-Run the localization audit before committing changes:
+Run the catalog and module-help checks:
 
 ```bash
 python scripts_verify_i18n.py
 ```
 
-The audit checks key parity, placeholder parity, and help translations for modules that define `__HELP__`. It does not automatically translate new hardcoded strings; developers must use the translation helpers and add both language values.
+Inventory likely hard-coded strings passed to Telegram message and button APIs:
+
+```bash
+python scripts_audit_user_strings.py
+```
+
+The string audit is intentionally a review aid, not an automatic translator. It uses Python syntax analysis to report likely user-facing literals without rewriting them, because command syntax, callback data, URLs, API payloads, and database identifiers must remain compatible. Review each candidate, move genuine user-facing text into both language catalogs, and call the translation helper with the correct user or userbot language.
+
+The catalog verifier checks key parity, placeholder parity, and help translations for modules that define `__HELP__`. Neither script can prove that every runtime message is translated; full coverage requires migrating and testing each module.
