@@ -104,11 +104,11 @@ class BTN:
         ]
         return button
         
-    def ADD_EXP(user_id, payment_tier="premium"):
+    def ADD_EXP(user_id, payment_tier="premium", language="id"):
         success_prefix = "success_ultra" if payment_tier == "ultra" else "success"
         month_buttons = [
             InlineKeyboardButton(
-                f"{month} ʙᴜʟᴀɴ ",
+                translate_text(language, "btn_months", months=month),
                 callback_data=f"{success_prefix} {int(user_id)} {month}",
             )
             for month in range(1, 13)
@@ -117,14 +117,14 @@ class BTN:
         keyboard.append(
             [
                 InlineKeyboardButton(
-                    "⦪ ᴅᴀᴘᴀᴛᴋᴀɴ ᴘʀᴏfɪʟ ⦫", callback_data=f"profil {int(user_id)}"
+                    translate_text(language, "btn_get_profile"), callback_data=f"profil {int(user_id)}"
                 )
             ]
         )
         keyboard.append(
             [
                 InlineKeyboardButton(
-                    "⦪ ᴛᴏʟᴀᴋ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ⦫", callback_data=f"failed {int(user_id)}"
+                    translate_text(language, "btn_reject_payment"), callback_data=f"failed {int(user_id)}"
                 )
             ]
         )
@@ -188,17 +188,17 @@ class BTN:
         return button
 
     
-    def UBOT(user_id, count):
+    def UBOT(user_id, count, language="id"):
         button = [
             [
                 InlineKeyboardButton(
-                    "⦪ ʜᴀᴘᴜs ᴅᴀʀɪ ᴅᴀᴛᴀʙᴀsᴇ ⦫",
+                    translate_text(language, "btn_delete_userbot"),
                     callback_data=f"del_ubot {int(user_id)}",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "⦪ ᴄᴇᴋ ᴍᴀsᴀ ᴀᴋᴛɪғ ⦫",
+                    translate_text(language, "btn_check_expiry"),
                     callback_data=f"cek_masa_aktif {int(user_id)}",
                 )
             ],
@@ -209,15 +209,15 @@ class BTN:
         ]
         return button
 
-    def DEAK(user_id, count):
+    def DEAK(user_id, count, language="id"):
         button = [
             [
                 InlineKeyboardButton(
-                    "⦪ ᴋᴇᴍʙᴀʟɪ ⦫",
+                    translate_text(language, "btn_back"),
                     callback_data=f"p_ub {int(count)}"
                 ),
                 InlineKeyboardButton(
-                    "⦪ sᴇᴛᴜᴊᴜɪ ⦫", callback_data=f"deak_akun {int(count)}",
+                    translate_text(language, "btn_approve"), callback_data=f"deak_akun {int(count)}",
                 ),
             ],
         ]
