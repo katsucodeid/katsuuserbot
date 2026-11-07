@@ -436,3 +436,8 @@ translations:
   payment_confirmed: "Payment <code>{order_id}</code> was successful. Your account access is now active."
   pending_invoices_title: "<b>Pending Pakasir invoices:</b>"
   btn_pay_now: "Proceed to payment"
+  payment_ultra_success: "⚡️ <b>Your Ultra Premium purchase or upgrade was successful.</b>\n\nYour account is now Ultra Premium for <b>{months} months</b>."
+  payment_premium_success: "<blockquote><b>✅ Your payment has been confirmed.</b>\n\n<b>You can now create your userbot.</b></blockquote>"
+  payment_rejected: "<b>❌ Your payment could not be approved.</b>\n\n<b>Please submit a valid payment and try again.</b>"
+  owner_confirmed_ultra: "✅ {name} was upgraded to ULTRA PREMIUM for {months} months."
+  owner_confirmed_premium: "✅ {name} was added to the Premium members for {months} months."
