@@ -898,7 +898,7 @@ async def _(client, message):
 async def _(client, message):
     language = await _payment_language(message.from_user.id)
     await _ensure_pakasir_checker(client)
-    orders = await get_pending_pakasir_orders(limit=10
+    orders = await get_pending_pakasir_orders(limit=10)
     if not orders:
         return await message.reply_text(_t(language, "no_pending_invoices"))
     lines = [_t(language, "pending_invoices_title")]
