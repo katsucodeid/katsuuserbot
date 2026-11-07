@@ -150,21 +150,23 @@ async def _(client, callback_query):
 @PY.CALLBACK("reboot")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await ubot.get_language(user_id, scope="user")
     if user_id not in await get_list_from_vars(client.me.id, "ADMIN_USERS"):
-        return await callback_query.answer("tombol ini bukan untuk lu", True)
-    await callback_query.answer("system berhasil di restart", True)
+        return await callback_query.answer(translate_text(language, "help_unauthorized_button"), True)
+    await callback_query.answer(translate_text(language, "help_restart_done"), True)
     subprocess.call(["bash", "start.sh"])
 
 @PY.CALLBACK("update")
 async def _(client, callback_query):
-    out = subprocess.check_output(["git", "pull"]).decode("UTF-8")
     user_id = callback_query.from_user.id
+    language = await ubot.get_language(user_id, scope="user")
     if not user_id == OWNER_ID:
-        return await callback_query.answer("tombol ini bukan untuk lu", True)
+        return await callback_query.answer(translate_text(language, "help_unauthorized_button"), True)
+    out = subprocess.check_output(["git", "pull"]).decode("UTF-8")
     if "Already up to date." in str(out):
-        return await callback_query.answer("ꜱudah terupdate", True)
+        return await callback_query.answer(translate_text(language, "help_update_done"), True)
     else:
-        await callback_query.answer("ꜱedang memproꜱeꜱ update.....", True)
+        await callback_query.answer(translate_text(language, "help_update_running"), True)
     os.execl(sys.executable, sys.executable, "-m", "userbot-ᴘʀᴇᴍ")
 
 
