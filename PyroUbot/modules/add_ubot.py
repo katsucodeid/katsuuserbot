@@ -278,7 +278,8 @@ async def _(client, callback_query):
 @PY.CALLBACK("bayar_dulu")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
-    buttons = BTN.PLUS_MINUS(1, user_id)
+    language = await _user_language(user_id)
+    buttons = BTN.PLUS_MINUS(1, user_id, language=language)
     return await callback_query.edit_message_text(
         await MSG.TEXT_PAYMENT(10, 10, 1, user_id),
         disable_web_page_preview=True,
@@ -295,7 +296,7 @@ async def _(client, callback_query):
     harga = 5 if is_upgrade else 25
     prefix = "upgrade_" if is_upgrade else "ultra_"
     label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
-    buttons = BTN.PLUS_MINUS(bulan, user_id, callback_prefix=prefix)
+    buttons = BTN.PLUS_MINUS(bulan, user_id, callback_prefix=prefix, language=language)
     return await callback_query.edit_message_text(
         await MSG.TEXT_PAYMENT(harga, harga * bulan, bulan, user_id)
         + f"\n\n<b>{label} aktif: gunakan tombol -1 / +1 untuk atur jumlah bulan secara otomatis.</b>",
