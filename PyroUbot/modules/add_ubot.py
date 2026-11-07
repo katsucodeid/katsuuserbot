@@ -460,13 +460,12 @@ async def is_cancel(callback_query, text, language="id"):
 
 @PY.BOT("control")
 async def _(client, message):
+    language = await _user_language(message.from_user.id)
     buttons = [
-            [InlineKeyboardButton("ʀᴇꜱᴛᴀʀᴛ", callback_data=f"ress_ubot")],
+            [InlineKeyboardButton(_t(language, "btn_restart"), callback_data="ress_ubot")],
         ]
     await message.reply(
-            f"""
-<blockquote><b>✮ ᴀɴᴅᴀ ᴀᴋᴀɴ ᴍᴇʟᴀᴋᴜᴋᴀɴ ʀᴇꜱᴛᴀʀᴛ?!\n✮ ᴊɪᴋᴀ ɪʏᴀ ᴘᴇɴᴄᴇᴛ ᴛᴏᴍʙᴏʟ ᴅɪ ʙᴀᴡᴀʜ ɪɴɪ</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_restart_confirm')}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -474,21 +473,16 @@ async def _(client, message):
 @PY.CALLBACK("ress_ubot")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     
     if user_id not in ubot._get_my_id:
-        return await callback_query.answer(
-            f"you don't have acces",
-            True,
-        )
+        return await callback_query.answer(_t(language, "userbot_restart_no_access"), True)
     
     is_premium = await is_user_subscription_active(client, user_id)
     
     # JIKA TIDAK PREMIUM -> BLOKIR
     if not is_premium:
-        return await callback_query.answer(
-            "Akun anda sudah tidak premium. Silahkan hubungi admin.",
-            True,
-        )
+        return await callback_query.answer(_t(language, "userbot_not_premium"), True)
     # --- AKHIR PERBAIKAN ---
 
     for X in ubot._ubot:
@@ -505,19 +499,20 @@ async def _(client, callback_query):
                                 importlib.import_module(f"PyroUbot.modules.{mod}")
                             )
                         return await callback_query.edit_message_text(
-                            f"✮ ʀᴇꜱᴛᴀʀᴛ ʙᴇʀʜᴀꜱɪʟ ᴅɪʟᴀᴋᴜᴋᴀɴ !\n\n ✮ ɴᴀᴍᴇ: {UB.me.first_name} {UB.me.last_name or ''} | {UB.me.id}"
+                            _t(language, "userbot_restart_success", name=f"{UB.me.first_name} {UB.me.last_name or ''}".strip(), user_id=UB.me.id)
                         )
                     except Exception as error:
                         return await callback_query.edit_message_text(f"{error}")
 
 @PY.BOT("restart")
 async def _(client, message):
-    msg = await message.reply("<b>✮ ᴛᴜɴɢɢᴜ sᴇʙᴇɴᴛᴀʀ</b>")
     user_id = message.from_user.id
+    language = await _user_language(user_id)
+    msg = await message.reply(f"<b>{_t(language, 'wait')}</b>")
     
     if user_id not in ubot._get_my_id:
         return await msg.edit(
-            f"you don't have acces",
+            _t(language, "userbot_restart_no_access"),
             True,
         )
         
@@ -526,7 +521,7 @@ async def _(client, message):
     # JIKA TIDAK PREMIUM -> BLOKIR
     if not is_premium:
          return await msg.edit(
-            "Akun anda sudah tidak premium. Silahkan hubungi admin.",
+            _t(language, "userbot_not_premium"),
         )
     # --- AKHIR PERBAIKAN ---
         
@@ -556,33 +551,35 @@ async def _(client, callback_query):
     await bot.send_message(
         callback_query.from_user.id,
         await MSG.UBOT(0),
-        reply_markup=InlineKeyboardMarkup(BTN.UBOT(ubot._ubot[0].me.id, 0)),
+        reply_markup=InlineKeyboardMarkup(BTN.UBOT(ubot._ubot[0].me.id, 0, language=language)),
     )
 
 @PY.CALLBACK("cek_masa_aktif")
 async def _(client, callback_query):
+    language = await _user_language(callback_query.from_user.id)
     user_id = int(callback_query.data.split()[1])
 
     if await is_unlimited_expired(user_id):
-        return await callback_query.answer("✮ ᴍᴀsᴀ ᴀᴋᴛɪғ sᴇʟᴀᴍᴀɴʏᴀ", True)
+        return await callback_query.answer(_t(language, "userbot_unlimited"), True)
 
     expired = await get_expired_date(user_id)
     if not expired:
-        return await callback_query.answer("✮ sᴜᴅᴀʜ ᴛɪᴅᴀᴋ ᴀᴋᴛɪғ", True)
+        return await callback_query.answer(_t(language, "userbot_inactive"), True)
 
     now = datetime.now(expired.tzinfo) if expired.tzinfo else datetime.now()
     remaining_days = (expired - now).days
     if remaining_days < 0:
-        return await callback_query.answer("✮ sᴜᴅᴀʜ ᴛɪᴅᴀᴋ ᴀᴋᴛɪғ", True)
+        return await callback_query.answer(_t(language, "userbot_inactive"), True)
 
-    return await callback_query.answer(f"✮ ᴛɪɴɢɢᴀʟ {remaining_days} ʜᴀʀɪ ʟᴀɢɪ", True)
+    return await callback_query.answer(_t(language, "userbot_remaining_days", days=remaining_days), True)
 
 @PY.CALLBACK("del_ubot")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     if user_id not in await get_list_from_vars(client.me.id, "ADMIN_USERS"):
         return await callback_query.answer(
-            f"❌ ᴛᴏᴍʙᴏʟ ɪɴɪ ʙᴜᴋᴀɴ ᴜɴᴛᴜᴋ ᴍᴜ {callback_query.from_user.first_name} {callback_query.from_user.last_name or ''}",
+            _t(language, "userbot_delete_forbidden", name=f"{callback_query.from_user.first_name} {callback_query.from_user.last_name or ''}".strip()),
             True,
         )
     try:
@@ -600,7 +597,7 @@ async def _(client, callback_query):
             ubot._ubot.remove(X)
             await X.log_out()
             await callback_query.answer(
-                f"✮ {get_mention} ʙᴇʀʜᴀsɪʟ ᴅɪʜᴀᴘᴜs ᴅᴀʀɪ ᴅᴀᴛᴀʙᴀsᴇ", True
+                _t(language, "userbot_deleted", user_id=get_mention), True
             )
             await callback_query.edit_message_text(
                 await MSG.UBOT(0),
@@ -632,7 +629,7 @@ async def _(client, callback_query):
     await callback_query.edit_message_text(
         await MSG.UBOT(count),
         reply_markup=InlineKeyboardMarkup(
-            BTN.UBOT(ubot._ubot[count].me.id, count)
+            BTN.UBOT(ubot._ubot[count].me.id, count, language=language)
         ),
     )
 
@@ -640,22 +637,23 @@ async def _(client, callback_query):
 @PY.CALLBACK("trial_ubot")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     user_name = callback_query.from_user.first_name
 
     # Check if user already has trial
     trial_data = await get_list_from_vars(client.me.id, "TRIAL_USERS") or []
     if user_id in trial_data:
-        return await callback_query.answer("❌ Anda sudah menggunakan trial sebelumnya!", True)
+        return await callback_query.answer(_t(language, "trial_already_used"), True)
         
     # Check if user already premium
     premium_users, ultra_premium_users = await get_list_from_vars(client.me.id, "PREM_USERS"), await get_list_from_vars(client.me.id, "ULTRA_PREM")
     if user_id in premium_users or user_id in ultra_premium_users:
-        return await callback_query.answer("❌ Anda sudah menjadi pengguna premium!", True)
+        return await callback_query.answer(_t(language, "trial_premium"), True)
 
     # Check if max trial users reached
     max_trial = 50  # Maximum trial users
     if len(trial_data) >= max_trial:
-        return await callback_query.answer("❌ Trial penuh, coba lagi nanti!", True)
+        return await callback_query.answer(_t(language, "trial_full"), True)
 
     # --- PERBAIKAN: Tambahkan user ke TRIAL_USERS ---
     await add_to_vars(client.me.id, "TRIAL_USERS", user_id)
@@ -664,31 +662,12 @@ async def _(client, callback_query):
     try:
         buttons = [
             # --- PERBAIKAN: Arahkan tombol ke 'add_ubot' ---
-            [InlineKeyboardButton("📱 Masukkan Nomor", callback_data="add_ubot")],
-            [InlineKeyboardButton("❌ Batal", callback_data="home")]
+            [InlineKeyboardButton(_t(language, "btn_enter_phone"), callback_data="add_ubot")],
+            [InlineKeyboardButton(_t(language, "btn_cancel"), callback_data="home")]
         ]
 
         await callback_query.edit_message_text(
-            f"""
-<b>🎁 TRIAL USERBOT GRATIS</b>
-
-<b>👤 User:</b> {user_name}
-<b>⏰ Durasi:</b> 1 Hari
-<b>⚡ Limit:</b> 100 perintah/hari
-
-<b>📋 Cara menggunakan:</b>
-1. Klik tombol "Masukkan Nomor"
-2. Masukkan nomor telepon Anda
-3. Masukkan kode verifikasi dari Telegram
-4. Userbot trial siap digunakan!
-
-<b>⚠️ Catatan:</b>
-• Trial hanya bisa digunakan 1x per user
-• Userbot akan otomatis terhapus setelah 1 hari
-• Beberapa fitur mungkin dibatasi
-
-<b>🚀 Siap memulai trial?</b>
-""",
+            f"<blockquote><b>{_t(language, 'trial_title')}</b>\n\n{_t(language, 'trial_user')} {user_name}\n{_t(language, 'trial_duration')} {_t(language, 'trial_one_day')}\n{_t(language, 'trial_limit')} {_t(language, 'trial_commands_per_day')}\n\n{_t(language, 'trial_instructions')}\n\n{_t(language, 'trial_note')}\n\n{_t(language, 'trial_ready')}</blockquote>",
             reply_markup=InlineKeyboardMarkup(buttons),
             disable_web_page_preview=True
         )
