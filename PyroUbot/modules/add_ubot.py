@@ -142,7 +142,7 @@ async def _(client, callback_query):
     # Cek kuota MAX_BOT
     elif len(ubot._ubot) + 1 > MAX_BOT:
         buttons = [
-            [InlineKeyboardButton("ᴋᴇᴍʙᴀʟɪ", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
             f"<blockquote><b>{_t(language, 'userbot_limit_reached', count=len(ubot._ubot))}</b></blockquote>",
@@ -205,8 +205,8 @@ async def _(client, callback_query):
     # Ini akan menangkap pengguna yang sudah di-unprem
     if not is_premium:
         buttons = [
-            [InlineKeyboardButton("⦪ ʙᴇʟɪ ᴜꜱᴇʀʙᴏᴛ ⦫", callback_data="bahan")],
-            [InlineKeyboardButton("⦪ ᴋᴇᴍʙᴀʟɪ ⦫", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_buy_userbot"), callback_data="bahan")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
             f"""
@@ -221,8 +221,8 @@ async def _(client, callback_query):
     # Cek apakah sudah punya bot
     if user_id in ubot._get_my_id:
         buttons = [
-            [InlineKeyboardButton("⦪ ʀᴇꜱᴛᴀʀᴛ ⦫", callback_data=f"ress_ubot")],
-            [InlineKeyboardButton("⦪ ᴋᴇᴍʙᴀʟɪ ⦫", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_restart"), callback_data="ress_ubot")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
             f"""
@@ -256,13 +256,7 @@ async def _(client, callback_query):
             [InlineKeyboardButton("🚀 ᴛɪɴɢᴋᴀᴛᴋᴀɴ ᴋᴇ ᴜᴛʀᴀ ᴘʀᴇᴍɪᴜᴍ", callback_data="upgrade_ultra")],
         ]
         return await callback_query.edit_message_text(
-            """
-<blockquote><b>✮ ᴜɴᴛᴜᴋ ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ sɪᴀᴘᴋᴀɴ ʙᴀʜᴀɴ ʙᴇʀɪᴋᴜᴛ
-
-    ✮ <code>ᴘʜᴏɴᴇ_ɴᴜᴍʙᴇʀ</code>: ɴᴏᴍᴇʀ ʜᴘ ᴀᴋᴜɴ ᴛᴇʟᴇɢʀᴀᴍ
-
-✮ ᴊɪᴋᴀ sᴜᴅᴀʜ ᴛᴇʀsᴇᴅɪᴀ sɪʟᴀʜᴋᴀɴ ᴋʟɪᴋ ᴛᴏᴍʙᴏɪ ᴅɪʙᴀᴡᴀʜ</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_setup_intro')}\n\n• <code>{_t(language, 'userbot_phone_label')}</code>\n• {_t(language, 'userbot_cancel_hint')}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -323,7 +317,7 @@ async def _(client, callback_query):
         api_hash=API_HASH,
         in_memory=False,
     )
-    get_otp = await bot.send_message(user_id, "<blockquote><b>✮ ᴍᴇɴɢɪʀɪᴍ ᴋᴏᴅᴇ ᴏᴛᴘ...</b></blockquote>")
+    get_otp = await bot.send_message(user_id, f"<blockquote><b>{_t(language, 'userbot_sending_otp')}</b></blockquote>")
     await new_client.connect()
     try:
         code = await new_client.send_code(phone_number.strip())
@@ -344,7 +338,7 @@ async def _(client, callback_query):
         return await bot.send_message(user_id, PNU)
     except Exception as error:
         await get_otp.delete()
-        return await bot.send_message(user_id, f"ERROR: {error}")
+        return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
     try:
         sent_code = {
             SentCodeType.APP: "<a href=tg://openmessage?user_id=777000>ᴀᴋᴜɴ ᴛᴇʟᴇɢʀᴀᴍ</a> ʀᴇsᴍɪ",
