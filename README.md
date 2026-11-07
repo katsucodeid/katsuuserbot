@@ -649,8 +649,8 @@ Kami sangat menghargai kontribusi dari komunitas untuk pengembangan PyroUbot.
 
 Terima kasih kepada semua yang telah berkontribusi!
 
-- **[novusxd](https://github.com/novusxd)** - Contributor utama dan pemelihara repository.
-- **Komunitas Novus Society** - Bug report, ide fitur, testing, dan dokumentasi.
+- **[katsucodeid](https://github.com/katsucodeid)** - Contributor utama dan pemelihara repository.
+- **Komunitas KatsuCodeID** - Bug report, ide fitur, testing, dan dokumentasi.
 
 <a href="https://github.com/katsucodeid/katsuuserbot/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=katsucodeid/katsuuserbot" />
@@ -903,7 +903,7 @@ Pengguna bertanggung jawab penuh atas penggunaan bot ini.
 
 Jika ada pertanyaan, masalah, atau ingin berdiskusi tentang PyroUbot:
 
-- **Telegram Group**: [Novus Society](https://t.me/NovusSociety) - Tempat diskusi, support, dan update
+- **Telegram Group**: [KatsuCodeID](https://t.me/KatsuCodeID) - Tempat diskusi, support, dan update
 - **GitHub Issues**: [Report Bug](https://github.com/katsucodeid/katsuuserbot/issues) - Laporkan bug atau request fitur
 - **GitHub Discussions**: [Q&A](https://github.com/katsucodeid/katsuuserbot/discussions) - Tanya jawab dan diskusi
 - **Developer**: [Katsu](https://t.me/KatsuID) - Kontak developer
@@ -1015,7 +1015,7 @@ A: Lihat bagian "API Reference" di README ini. Juga cek Pyrogram documentation.
 ### Contributing to Roadmap
 Fitur apa yang ingin Anda lihat di PyroUbot? Berikan masukan di:
 - [GitHub Discussions](https://github.com/katsucodeid/katsuuserbot/discussions)
-- [Telegram Channel](https://t.me/NovusSociety)
+- [Telegram Channel](https://t.me/KatsuCodeID)
 
 ---
 
@@ -1218,9 +1218,9 @@ python3 -c "import pyrogram, pytgcalls, motor; print('Deps OK')"
 ## Community & Ecosystem
 
 ### Official Channels
-- **Telegram Channel**: [Novus Society](https://t.me/NovusSociety)
+- **Telegram Channel**: [KatsuCodeID](https://t.me/KatsuCodeID)
 - **GitHub**: [Repository](https://github.com/katsucodeid/katsuuserbot)
-- **Telegram Group**: [Novus Society](https://t.me/NovusSociety)
+- **Telegram Group**: [KatsuCodeID](https://t.me/KatsuCodeID)
 - **Documentation**: This README
 
 ### Related Projects
@@ -1250,7 +1250,7 @@ python3 -c "import pyrogram, pytgcalls, motor; print('Deps OK')"
 
 ## Credits & Attribution
 
-Dibuat dengan dedikasi oleh [Katsu](https://t.me/KatsuID), [novusxd](https://github.com/novusxd), dan teman-teman yang telah berkontribusi.
+Dibuat dengan dedikasi oleh [Katsu](https://t.me/KatsuID), [katsucodeid](https://github.com/katsucodeid), dan teman-teman yang telah berkontribusi.
 
 ### Tim Pengembang
 
