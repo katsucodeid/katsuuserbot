@@ -40,7 +40,7 @@ LOGS_MAKER_UBOT = _get_int_env("LOGS_MAKER_UBOT")
 
 PAKASIR_SLUG = os.getenv("PAKASIR_SLUG", "novus")
 
-PAKASIR_API_KEY = os.getenv("PAKASIR_API_KEY", "WwuHi3ochJuV9FWpQgDCLz3ap7xf315m")
+PAKASIR_API_KEY = os.getenv("PAKASIR_API_KEY", "")
 
 PAKASIR_PAYMENT_METHOD = os.getenv("PAKASIR_PAYMENT_METHOD", "qris")
 
