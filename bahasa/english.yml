@@ -490,3 +490,4 @@ translations:
   userbot_phone_flood: "Telegram has temporarily limited login attempts for this phone number. Please wait before trying again."
   userbot_phone_banned: "This phone number is banned from Telegram and cannot be used to create a userbot."
   userbot_phone_unoccupied: "This phone number is not registered to a Telegram account. Create the Telegram account first, then try again."
+  help_buy_ultra: "🚀 View Ultra Premium Plans"
