@@ -9,7 +9,7 @@ __HELP__ = """
 <blockquote><b>Bantuan Untuk Logger Chat
 
 Perintah : <code>{0}logger on</code>
-Membuat grup logger "Novus Logger Chat" (jika belum ada) dan mengaktifkan logger.
+Membuat grup logger "KatsuCode Logger Chat" (jika belum ada) dan mengaktifkan logger.
 
 Perintah : <code>{0}logger off</code>
 Menonaktifkan logger chat (grup tetap ada, tapi tidak menerima log).
@@ -20,7 +20,7 @@ Melihat status logger chat saat ini.</b></blockquote>
 
 LOGGER_CHAT_ID_KEY = "LOGGER_CHAT_ID"
 LOGGER_CHAT_ENABLED_KEY = "LOGGER_CHAT_ENABLED"
-LOGGER_CHAT_TITLE = "Novus Logger Chat"
+LOGGER_CHAT_TITLE = "KatsuCode Logger Chat"
 
 
 def _sender_name(message):
@@ -39,7 +39,7 @@ async def get_or_create_logger_group(client):
 
     created = await client.create_supergroup(
         LOGGER_CHAT_TITLE,
-        "Grup otomatis untuk Logger Chat Novus.",
+        "Grup otomatis untuk Logger Chat KatsuCode.",
     )
     await set_vars(client.me.id, LOGGER_CHAT_ID_KEY, str(created.id))
     return int(created.id)
