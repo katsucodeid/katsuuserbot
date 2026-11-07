@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="260" viewBox="0 0 960 260" role="img" aria-labelledby="title desc">
+  <title id="title">Katsu Userbot</title>
+  <desc id="desc">Katsu Userbot brand mark: a geometric K symbol with teal and amber accents.</desc>
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#28D7C5"/>
+      <stop offset="1" stop-color="#159CBA"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="236" height="236" rx="54" fill="#101827"/>
+  <path d="M76 62h38v55l58-55h49l-75 69 79 67h-53l-58-52v52H76z" fill="url(#accent)"/>
+  <path d="M190 62h32v32h-32z" fill="#FFB454"/>
+  <text x="292" y="133" fill="#101827" font-family="Inter,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="2">KATSU</text>
+  <text x="296" y="190" fill="#28AFA5" font-family="Inter,Arial,sans-serif" font-size="39" font-weight="700" letter-spacing="8">USERBOT</text>
+  <text x="296" y="226" fill="#64748B" font-family="Inter,Arial,sans-serif" font-size="20" letter-spacing="3">AUTOMATE. CONNECT. CREATE.</text>
+</svg>

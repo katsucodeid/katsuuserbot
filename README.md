@@ -1,10 +1,11 @@
-# PyroUbot
+# Katsu Userbot
 
 <div align="center">
-  <img src="https://img.shields.io/github/stars/novusxd/novusubot?style=for-the-badge&logo=github" alt="Stars">
-  <img src="https://img.shields.io/github/forks/novusxd/novusubot?style=for-the-badge&logo=github" alt="Forks">
-  <img src="https://img.shields.io/github/issues/novusxd/novusubot?style=for-the-badge&logo=github" alt="Issues">
-  <img src="https://img.shields.io/github/license/novusxd/novusubot?style=for-the-badge&logo=github" alt="License">
+  <img src="https://raw.githubusercontent.com/katsucodeid/katsuuserbot/main/assets/katsu-userbot-logo.svg" alt="Katsu Userbot" width="360">
+  <img src="https://img.shields.io/github/stars/katsucodeid/katsuuserbot?style=for-the-badge&logo=github" alt="Stars">
+  <img src="https://img.shields.io/github/forks/katsucodeid/katsuuserbot?style=for-the-badge&logo=github" alt="Forks">
+  <img src="https://img.shields.io/github/issues/katsucodeid/katsuuserbot?style=for-the-badge&logo=github" alt="Issues">
+  <img src="https://img.shields.io/github/license/katsucodeid/katsuuserbot?style=for-the-badge&logo=github" alt="License">
   <br>
   <img src="https://img.shields.io/badge/Python-3.10+-blue?style=for-the-badge&logo=python" alt="Python">
   <img src="https://img.shields.io/badge/Pyrogram-2.0+-red?style=for-the-badge&logo=telegram" alt="Pyrogram">
@@ -13,9 +14,14 @@
 
 ---
 
-## Tentang PyroUbot
+> **Katsu Userbot — Automate. Connect. Create.**  
+> Asisten Telegram modular untuk produktivitas, pengelolaan komunitas, media, dan utilitas harian.
 
-PyroUbot adalah bot Telegram yang powerful dan multifungsi yang dibangun menggunakan Pyrogram dan PyTgCalls. Bot ini dirancang untuk mengelola userbot Telegram secara otomatis dengan fitur-fitur canggih dan sistem plugin yang modular.
+---
+
+## Tentang Katsu Userbot
+
+Katsu Userbot adalah identitas dan distribusi personalisasi dari proyek userbot Telegram berbasis Pyrogram yang powerful dan multifungsi yang dibangun menggunakan Pyrogram dan PyTgCalls. Bot ini dirancang untuk mengelola userbot Telegram secara otomatis dengan fitur-fitur canggih dan sistem plugin yang modular.
 
 ### Untuk Siapa PyroUbot?
 
@@ -64,8 +70,8 @@ PyroUbot cocok untuk:
 
 ```bash
 # Clone repository
-git clone https://github.com/novusxd/novusubot.git
-cd novusubot
+git clone https://github.com/katsucodeid/katsuuserbot.git
+cd katsuuserbot
 
 # Install dependencies
 pip install -r requirements.txt
@@ -183,8 +189,8 @@ sudo apt install mongodb -y
 
 ```bash
 # Clone repository
-git clone https://github.com/novusxd/novusubot.git
-cd novusubot
+git clone https://github.com/katsucodeid/katsuuserbot.git
+cd katsuuserbot
 
 # Buat virtual environment
 python3 -m venv venv
@@ -606,7 +612,7 @@ Kami sangat menghargai kontribusi dari komunitas untuk pengembangan PyroUbot.
 ### Cara Berkontribusi
 
 1. Fork repository ini
-2. Clone fork Anda: `git clone https://github.com/username/novusubot.git`
+2. Clone fork Anda: `git clone https://github.com/username/katsuuserbot.git`
 3. Buat branch fitur: `git checkout -b feature/AmazingFeature`
 4. Commit perubahan: `git commit -m 'Add some AmazingFeature'`
 5. Push ke branch: `git push origin feature/AmazingFeature`
@@ -646,8 +652,8 @@ Terima kasih kepada semua yang telah berkontribusi!
 - **[novusxd](https://github.com/novusxd)** - Contributor utama dan pemelihara repository.
 - **Komunitas Novus Society** - Bug report, ide fitur, testing, dan dokumentasi.
 
-<a href="https://github.com/novusxd/novusubot/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=novusxd/novusubot" />
+<a href="https://github.com/katsucodeid/katsuuserbot/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=katsucodeid/katsuuserbot" />
 </a>
 
 ---
@@ -748,7 +754,7 @@ sudo apt update && sudo apt upgrade -y
 sudo apt install python3.10 python3.10-venv mongodb nodejs -y
 
 # Clone and setup
-git clone https://github.com/novusxd/novusubot.git
+git clone https://github.com/katsucodeid/katsuuserbot.git
 cd PyroUbot
 pip install -r requirements.txt
 npm install -g uglify-js
@@ -898,8 +904,8 @@ Pengguna bertanggung jawab penuh atas penggunaan bot ini.
 Jika ada pertanyaan, masalah, atau ingin berdiskusi tentang PyroUbot:
 
 - **Telegram Group**: [Novus Society](https://t.me/NovusSociety) - Tempat diskusi, support, dan update
-- **GitHub Issues**: [Report Bug](https://github.com/novusxd/novusubot/issues) - Laporkan bug atau request fitur
-- **GitHub Discussions**: [Q&A](https://github.com/novusxd/novusubot/discussions) - Tanya jawab dan diskusi
+- **GitHub Issues**: [Report Bug](https://github.com/katsucodeid/katsuuserbot/issues) - Laporkan bug atau request fitur
+- **GitHub Discussions**: [Q&A](https://github.com/katsucodeid/katsuuserbot/discussions) - Tanya jawab dan diskusi
 - **Developer**: [Katsu](https://t.me/KatsuID) - Kontak developer
 
 ### Community Guidelines
@@ -1008,7 +1014,7 @@ A: Lihat bagian "API Reference" di README ini. Juga cek Pyrogram documentation.
 
 ### Contributing to Roadmap
 Fitur apa yang ingin Anda lihat di PyroUbot? Berikan masukan di:
-- [GitHub Discussions](https://github.com/novusxd/novusubot/discussions)
+- [GitHub Discussions](https://github.com/katsucodeid/katsuuserbot/discussions)
 - [Telegram Channel](https://t.me/NovusSociety)
 
 ---
@@ -1213,7 +1219,7 @@ python3 -c "import pyrogram, pytgcalls, motor; print('Deps OK')"
 
 ### Official Channels
 - **Telegram Channel**: [Novus Society](https://t.me/NovusSociety)
-- **GitHub**: [Repository](https://github.com/novusxd/novusubot)
+- **GitHub**: [Repository](https://github.com/katsucodeid/katsuuserbot)
 - **Telegram Group**: [Novus Society](https://t.me/NovusSociety)
 - **Documentation**: This README
 
@@ -1272,8 +1278,8 @@ Dibuat dengan dedikasi oleh [Katsu](https://t.me/KatsuID), [novusxd](https://git
 
 Jika Anda menyukai proyek ini, berikan star di GitHub!
 
-[![GitHub stars](https://img.shields.io/github/stars/novusxd/novusubot.svg?style=social&label=Star)](https://github.com/novusxd/novusubot)
-[![GitHub forks](https://img.shields.io/github/forks/novusxd/novusubot.svg?style=social&label=Fork)](https://github.com/novusxd/novusubot)
+[![GitHub stars](https://img.shields.io/github/stars/katsucodeid/katsuuserbot.svg?style=social&label=Star)](https://github.com/katsucodeid/katsuuserbot)
+[![GitHub forks](https://img.shields.io/github/forks/katsucodeid/katsuuserbot.svg?style=social&label=Fork)](https://github.com/katsucodeid/katsuuserbot)
 
 ---
 
