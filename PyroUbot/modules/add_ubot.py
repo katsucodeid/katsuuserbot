@@ -410,14 +410,13 @@ async def _(client, callback_query):
     buttons = [
             [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
-    text_done = f"""
-<blockquote><b>✮ ʙᴇʀʜᴀꜱɪʟ ᴅɪᴀᴋᴛɪꜰᴋᴀɴ
-ᚗ ɴᴀᴍᴇ : <a href=tg://user?id={new_client.me.id}>{new_client.me.first_name} {new_client.me.last_name or ''}</a>
-ᚗ ɪᴅ : {new_client.me.id}
-ᚗ ᴘʀᴇꜰɪxᴇꜱ : {' '.join(SH)}
-⌭ ʜᴀʀᴀᴘ hubungi admin ᴜɴᴛᴜᴋ ɪɴꜰᴏ" ᴛᴇʀʙᴀʀᴜ
-ᴊɪᴋᴀ ʙᴏᴛ ᴛɪᴅᴀᴋ ʀᴇꜱᴘᴏɴ, ᴋᴇᴛɪᴋ /restart</b></blockquote>
-        """
+    text_done = _t(
+        language,
+        "userbot_activated",
+        name=f"{new_client.me.first_name} {new_client.me.last_name or ''}".strip(),
+        user_id=new_client.me.id,
+        prefix=" ".join(SH),
+    )
     await bot_msg.edit(text_done, disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons))
     await bash("rm -rf *session*")
