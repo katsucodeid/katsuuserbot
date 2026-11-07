@@ -565,11 +565,11 @@ async def _(client, callback_query):
     promo = PAYMENT_PROMO.get(callback_query.from_user.id)
     payment_summary, detail = await _payment_summary("premium", bulan, promo)
     total_harga = detail["amount"]
-    buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id)
+    buttons = BTN.PLUS_MINUS(bulan, callback_query.from_user.id, language=language)
     mode = await _get_payment_mode()
     _, mode_description = _payment_mode_text(mode)
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan)
+        await MSG.TEXT_PAYMENT(PACKAGE_PRICE["premium"], total_harga, bulan, callback_query.from_user.id)
         + f"\n\n{payment_summary}\n<b>✅ {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
@@ -578,6 +578,7 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("^(ultra_kurang|ultra_tambah|upgrade_kurang|upgrade_tambah)")
 async def _(client, callback_query):
+    language = await _payment_language(callback_query.from_user.id)
     data = callback_query.data.split()
     if len(data) < 2 or not data[1].isdigit():
         return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
@@ -602,12 +603,13 @@ async def _(client, callback_query):
         bulan,
         callback_query.from_user.id,
         callback_prefix="upgrade_" if is_upgrade else "ultra_",
+        language=language,
     )
     label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
     mode = await _get_payment_mode()
     _, mode_description = _payment_mode_text(mode)
     await callback_query.message.edit_text(
-        await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan)
+        await MSG.TEXT_PAYMENT(PACKAGE_PRICE[tier], total_harga, bulan, callback_query.from_user.id)
         + f"\n\n{payment_summary}\n<b>{label} aktif. {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
@@ -872,6 +874,7 @@ async def _(client, callback_query):
 @bot.on_message(filters.private & (filters.photo | filters.document), group=0)
 async def _(client, message):
     user_id = message.from_user.id if message.from_user else 0
+    language = await _payment_language(user_id) if user_id else "id"
     if user_id not in CONFIRM_PAYMENT:
         return
 
