@@ -524,7 +524,7 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
 
 <b>{_t(language, 'scan_qris_instructions')}</b></blockquote>
 """.replace(",", ".")
-    caption += "\\n\\n<b>Informasi pembayaran QRIS:</b> <a href="https://katsucode.pages.dev/qris">Buka halaman QRIS</a>"
+    caption += "\n\n<b>Informasi pembayaran QRIS:</b> <a href='https://katsucode.pages.dev/qris'>Buka halaman QRIS</a>"
     await bot.send_photo(
         user_id,
         photo=MANUAL_QRIS_IMAGE,
@@ -606,7 +606,7 @@ async def _(client, callback_query):
         await MSG.TEXT_PAYMENT(
             PACKAGE_PRICE[tier], detail["amount"], months, user_id
         )
-        + f"\\n\\n{payment_summary}\\n<b>{package_label} · {mode_description}</b>",
+        + f"\n\n{payment_summary}\n<b>{package_label} · {mode_description}</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
