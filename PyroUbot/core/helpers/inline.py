@@ -182,7 +182,7 @@ class BTN:
                     callback_data=f"{callback_prefix}tambah {query}",
                 ),
             ],
-            [InlineKeyboardButton(translate_text(language, "btn_confirm"), callback_data=f"{callback_prefix}confirm")],
+            [InlineKeyboardButton(translate_text(language, "btn_confirm"), callback_data=f"{callback_prefix}confirm {query}")],
             [InlineKeyboardButton(translate_text(language, "btn_cancel"), callback_data=f"home {user_id}")],
         ]
         return button
