@@ -177,7 +177,7 @@ def build_help_text(user, language, prefixes):
         f"<a href=tg://user?id={user.id}>{full_name}</a>\n"
         f" • {translate_text(language, 'plugins')}: {len(visible_help_commands())}\n"
         f" • {translate_text(language, 'prefix')}: {' '.join(prefixes)}\n"
-        f" • {translate_text(language, 'powered_by')} @NovusSociety</b></blockquote>"
+        f" • {translate_text(language, 'powered_by')} @KatsuCodeID</b></blockquote>"
     )
 
 
