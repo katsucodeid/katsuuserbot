@@ -202,9 +202,7 @@ async def _(client, callback_query):
             [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
-            f"""
-<blockquote><b>✮ ᴍᴀᴀꜰ ᴀɴᴅᴀ ʙᴇʟᴜᴍ ᴍᴇᴍʙᴇʟɪ ᴜꜱᴇʀʙᴏᴛ, ꜱɪʟᴀᴋᴀɴ ᴍᴇᴍʙᴇʟɪ ᴛᴇʀʟᴇʙɪʜ ᴅᴀʜᴜʟᴜ</b></blockquote>
-""",
+            f"<blockquote><b>{_t(language, 'userbot_purchase_required')}</b></blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
