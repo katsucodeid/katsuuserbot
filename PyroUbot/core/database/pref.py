@@ -3,7 +3,7 @@ from PyroUbot.core.database import mongodb
 prefixes = mongodb["PyroUbot"]["prefix"]
 languages = mongodb["PyroUbot"]["language"]
 
-SUPPORTED_BOT_LANGUAGES = {"id", "en", "ja", "ko", "es", "ar"}
+SUPPORTED_BOT_LANGUAGES = {"id", "en"}
 DEFAULT_BOT_LANGUAGE = "id"
 
 async def get_pref(user_id: int):
