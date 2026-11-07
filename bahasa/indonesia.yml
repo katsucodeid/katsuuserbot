@@ -433,3 +433,6 @@ translations:
   btn_approve: "Setujui"
   help_lunaai: "\\n<blockquote><b>⦪ BANTUAN LUNA AI ⦫\\n\\nPerintah: <code>{0}luna</code> [pertanyaan]\\nKeterangan: Gunakan Luna AI untuk membantu pemrograman, menjelaskan kode, melakukan debugging, menyusun rencana, dan mengerjakan proyek dengan dukungan Gemini Pro.</b></blockquote>\\n"
   help_seller_tools: "\\n<blockquote><b>Perangkat Penjual Telegram\\n\\n<code>{0}setstore [nama toko]</code>\\n  Mengatur nama toko.\\n\\n<code>{0}setpay [metode pembayaran]</code>\\n  Mengatur metode pembayaran yang diterima, seperti DANA, OVO, atau QRIS.\\n\\n<code>{0}setcontact [kontak]</code>\\n  Mengatur kontak admin atau layanan pelanggan.\\n\\n<code>{0}addprice [produk] | [harga] | [deskripsi]</code>\\n  Menambahkan item ke daftar harga.\\n\\n<code>{0}delprice [nomor item]</code>\\n  Menghapus item berdasarkan nomornya.\\n\\n<code>{0}clearprice</code>\\n  Menghapus semua item daftar harga.\\n\\n<code>{0}pricelist</code>\\n  Menampilkan daftar harga yang siap dibagikan kepada pelanggan.\\n\\n<code>{0}catalog</code>\\n  Alias untuk <code>pricelist</code>.\\n</blockquote>\\n"
+  payment_confirmed: "Pembayaran <code>{order_id}</code> berhasil. Akses akun Anda kini sudah aktif."
+  pending_invoices_title: "<b>Daftar invoice Pakasir yang masih tertunda:</b>"
+  btn_pay_now: "Lanjutkan pembayaran"
