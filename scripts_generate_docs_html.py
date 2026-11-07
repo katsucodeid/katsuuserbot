@@ -1,4 +1,4 @@
-"""Generate the standalone, command-complete NovusUserbot documentation page.
+"""Generate the standalone, command-complete Katsu Userbot documentation page.
 
 The command inventory is extracted from the decorators in PyroUbot/modules so the
 HTML reference remains tied to the source code rather than a hand-maintained list.
@@ -116,8 +116,8 @@ def main() -> None:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Dokumentasi lengkap NovusUserbot, seluruh modul dan perintah yang diekstrak dari kode sumber.">
-  <title>NovusUserbot — Dokumentasi Lengkap</title>
+  <meta name="description" content="Dokumentasi lengkap Katsu Userbot, seluruh modul dan perintah yang diekstrak dari kode sumber.">
+  <title>Katsu Userbot — Dokumentasi Lengkap</title>
   <style>
     :root {{ color-scheme: dark; --bg:#09101f; --surface:#121d33; --surface-2:#0d1628; --line:#2c4168; --text:#edf3ff; --muted:#afbfdb; --accent:#72d5ff; --accent-2:#a6ecb7; --warning:#ffd78a; }}
     * {{ box-sizing:border-box }} html {{ scroll-behavior:smooth }} body {{ margin:0; font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text); background:radial-gradient(circle at 90% 0,#1e477a 0,transparent 28rem),var(--bg) }}
@@ -126,15 +126,15 @@ def main() -> None:
 </head>
 <body>
 <header>
-  <p class="eyebrow">NovusUserbot · referensi pengguna dan pengembang</p>
+  <p class="eyebrow">Katsu Userbot · referensi pengguna dan pengembang</p>
   <h1>Dokumentasi lengkap</h1>
   <p class="lead">Halaman statis ini mendokumentasikan arsitektur, instalasi, konfigurasi, dan inventaris <strong>seluruh modul Python</strong>. Daftar perintah dibuat dari decorator di kode sumber agar dapat diaudit dan diperbarui secara konsisten.</p>
   <nav><a href="#mulai">Mulai</a><a href="#konfigurasi">Konfigurasi</a><a href="#penggunaan">Cara pakai</a><a href="#arsitektur">Kode</a><a href="#modul">Semua modul</a><a href="#keamanan">Keamanan</a></nav>
 </header>
 <main>
-<section id="mulai"><h2>1. Tentang NovusUserbot</h2><p>NovusUserbot adalah userbot Telegram berbasis Python/Pyrogram dengan sistem plugin. Perintah dijalankan dari akun Telegram yang telah masuk sebagai userbot; prefix bawaan umumnya <code>.</code> dan dapat berubah sesuai pengaturan akun.</p><div class="grid"><div class="panel"><h3>Inventaris sumber</h3><p><span class="stats">{len(paths)} modul</span> dan <span class="stats">{total_commands} nama command</span> terdeteksi dari decorator <code>PY.UBOT</code>, <code>PY.CMD</code>, atau <code>PY.INLINE</code>.</p></div><div class="panel"><h3>Ruang lingkup</h3><p>Fitur mencakup pengelolaan akun/grup, media, pencarian, AI, utilitas, permainan, voice chat, dan alat owner. Ketersediaan dapat dipengaruhi paket, role, API, atau dependensi.</p></div><div class="panel"><h3>Prinsip dokumentasi</h3><p>Setiap kartu modul menyebut berkas implementasi, teks bantuan yang ditulis pengembang, semua alias command, dan pola contoh.</p></div></div></section>
-<section id="konfigurasi"><h2>2. Instalasi dan konfigurasi</h2><pre>git clone https://github.com/novusxd/novusubot.git
-cd novusubot
+<section id="mulai"><h2>1. Tentang Katsu Userbot</h2><p>Katsu Userbot adalah userbot Telegram berbasis Python/Pyrogram dengan sistem plugin. Perintah dijalankan dari akun Telegram yang telah masuk sebagai userbot; prefix bawaan umumnya <code>.</code> dan dapat berubah sesuai pengaturan akun.</p><div class="grid"><div class="panel"><h3>Inventaris sumber</h3><p><span class="stats">{len(paths)} modul</span> dan <span class="stats">{total_commands} nama command</span> terdeteksi dari decorator <code>PY.UBOT</code>, <code>PY.CMD</code>, atau <code>PY.INLINE</code>.</p></div><div class="panel"><h3>Ruang lingkup</h3><p>Fitur mencakup pengelolaan akun/grup, media, pencarian, AI, utilitas, permainan, voice chat, dan alat owner. Ketersediaan dapat dipengaruhi paket, role, API, atau dependensi.</p></div><div class="panel"><h3>Prinsip dokumentasi</h3><p>Setiap kartu modul menyebut berkas implementasi, teks bantuan yang ditulis pengembang, semua alias command, dan pola contoh.</p></div></div></section>
+<section id="konfigurasi"><h2>2. Instalasi dan konfigurasi</h2><pre>git clone https://github.com/katsucodeid/katsuuserbot.git
+cd katsuuserbot
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
