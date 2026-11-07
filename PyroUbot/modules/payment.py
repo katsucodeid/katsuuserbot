@@ -889,7 +889,8 @@ async def _(client, message):
 
 <b>{_t(language, 'receipt_instructions')}</b></blockquote>
 """.replace(",", ".")
-    buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier)
+    owner_language = await _payment_language(OWNER_ID)
+    buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier, language=owner_language)
 
     try:
         if message.photo:
