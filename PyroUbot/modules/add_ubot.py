@@ -8,6 +8,7 @@ from pyrogram.types import *
 from pyrogram.raw import functions
 
 from PyroUbot import *
+from PyroUbot.core.helpers.i18n import translate_text
 
 
 __MODULE__ = "add_ubot"
@@ -20,6 +21,14 @@ __HELP__ = """
   └ kelola panel bot, restart service, lihat daftar userbot, dan tes status bot.
 </blockquote>
 """
+async def _user_language(user_id):
+    return await ubot.get_language(user_id, scope="user")
+
+
+def _t(language, key, **kwargs):
+    return translate_text(language, key, **kwargs)
+
+
 async def is_user_subscription_active(client, user_id: int) -> bool:
     premium_users = await get_list_from_vars(client.me.id, "PREM_USERS") or []
     ultra_premium_users = await get_list_from_vars(client.me.id, "ULTRA_PREM") or []
@@ -97,18 +106,19 @@ async def _(client, message):
 @PY.CALLBACK("bahan")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     is_premium = await is_user_subscription_active(client, user_id)
 
     # 2. JIKA TIDAK PREMIUM (atau trial) -> Tampilkan pesan bayar/policy
     # Ini akan menangkap pengguna yang sudah di-unprem
     if not is_premium:
         buttons = [
-            [InlineKeyboardButton("⦪ ʟᴀɴᴊᴜᴛᴋᴀɴ ⦫", callback_data="bayar_dulu")],
-            [InlineKeyboardButton("🚀 ʙᴇʟɪ ᴜʟᴛʀᴀ ᴘʀᴇᴍɪᴜᴍ", callback_data="buy_ultra")],
-            [InlineKeyboardButton("⦪ ᴋᴇᴍʙᴀʟɪ ⦫", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_continue"), callback_data="bayar_dulu")],
+            [InlineKeyboardButton(_t(language, "btn_buy_ultra"), callback_data="buy_ultra")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
-            await MSG.POLICY(),
+            await MSG.POLICY(user_id),
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
@@ -118,8 +128,8 @@ async def _(client, callback_query):
     # Cek apakah sudah punya bot
     if user_id in ubot._get_my_id:
         buttons = [
-            [InlineKeyboardButton("⦪ ʀᴇꜱᴛᴀʀᴛ ⦫", callback_data=f"ress_ubot")],
-            [InlineKeyboardButton("⦪ ᴋᴇᴍʙᴀʟɪ ⦫", callback_data=f"home {user_id}")],
+            [InlineKeyboardButton(_t(language, "btn_restart"), callback_data="ress_ubot")],
+            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
         return await callback_query.edit_message_text(
             f"""
@@ -148,7 +158,7 @@ async def _(client, callback_query):
         
     # 4. JIKA PREMIUM tapi belum punya bot -> Lanjut buat
     else:
-        buttons = [[InlineKeyboardButton("⦪ ʟᴀɴᴊᴜᴛᴋᴀɴ ⦫", callback_data="buat_ubot")]]
+        buttons = [[InlineKeyboardButton(_t(language, "btn_continue"), callback_data="buat_ubot")]]
         return await callback_query.edit_message_text(
             """
 <blockquote><b>⌭ ᴀɴᴅᴀ ᴛᴇʟᴀʜ ᴍᴇᴍʙᴇʟɪ ᴜꜱᴇʀʙᴏᴛ ꜱɪʟᴀʜᴋᴀɴ ᴘᴇɴᴄᴇᴛ ᴛᴏᴍʙᴏʟ ʟᴀɴᴊᴜᴛᴋᴀɴ ᴜɴᴛᴜᴋ ᴍᴇᴍʙᴜᴀᴛ ᴜꜱᴇʀʙᴏᴛ</b></blockquote>
@@ -195,6 +205,7 @@ async def _(client, callback_query):
 @PY.CALLBACK("buat_ubot")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     is_premium = await is_user_subscription_active(client, user_id)
 
     # 2. JIKA TIDAK PREMIUM (atau trial) -> Tampilkan pesan bayar
@@ -269,7 +280,7 @@ async def _(client, callback_query):
     user_id = callback_query.from_user.id
     buttons = BTN.PLUS_MINUS(1, user_id)
     return await callback_query.edit_message_text(
-        await MSG.TEXT_PAYMENT(10, 10, 1),
+        await MSG.TEXT_PAYMENT(10, 10, 1, user_id),
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -278,6 +289,7 @@ async def _(client, callback_query):
 @PY.CALLBACK("^(buy_ultra|upgrade_ultra)")
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
+    language = await _user_language(user_id)
     is_upgrade = callback_query.data.startswith("upgrade_ultra")
     bulan = 1
     harga = 5 if is_upgrade else 25
@@ -285,7 +297,7 @@ async def _(client, callback_query):
     label = "🚀 Upgrade Premium ke Ultra Premium" if is_upgrade else "🚀 Paket Ultra Premium"
     buttons = BTN.PLUS_MINUS(bulan, user_id, callback_prefix=prefix)
     return await callback_query.edit_message_text(
-        await MSG.TEXT_PAYMENT(harga, harga * bulan, bulan)
+        await MSG.TEXT_PAYMENT(harga, harga * bulan, bulan, user_id)
         + f"\n\n<b>{label} aktif: gunakan tombol -1 / +1 untuk atur jumlah bulan secara otomatis.</b>",
         disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(buttons),
