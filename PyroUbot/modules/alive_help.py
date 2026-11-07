@@ -136,15 +136,15 @@ async def _(client, callback_query):
 @PY.BOT("anu")
 @PY.ADMIN
 async def _(client, message):
-    buttons = BTN.BOT_HELP(message)
     language = await ubot.get_language(message.from_user.id, scope="user")
+    buttons = BTN.BOT_HELP(message, language)
     sh = await message.reply(translate_text(language, "help_menu_information"), reply_markup=InlineKeyboardMarkup(buttons))
     
 
 @PY.CALLBACK("balik")
 async def _(client, callback_query):
-    buttons = BTN.BOT_HELP(callback_query)
-    language = await ubot.get_language(callback_query.from_user.id)
+    language = await ubot.get_language(callback_query.from_user.id, scope="user")
+    buttons = BTN.BOT_HELP(callback_query, language)
     sh = await callback_query.message.edit(translate_text(language, "help_menu_information"), reply_markup=InlineKeyboardMarkup(buttons))
 
 @PY.CALLBACK("reboot")

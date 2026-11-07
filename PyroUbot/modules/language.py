@@ -8,7 +8,7 @@ __HELP__ = """
 perintah : <code>{0}lang</code>
     membuka pilihan bahasa tampilan
 
-perintah : <code>{0}lang id/en/ja/ko/es/ar</code>
+perintah : <code>{0}lang id/en</code>
     mengubah bahasa tampilan secara langsung
 
 Catatan:

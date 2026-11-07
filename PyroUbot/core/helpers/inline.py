@@ -95,12 +95,12 @@ class BTN:
         ]
         return button
 
-    def BOT_HELP(message):
+    def BOT_HELP(message, language="id"):
         button = [
-            [InlineKeyboardButton("ʀᴇsᴛᴀʀᴛ", callback_data="reboot")],
-            [InlineKeyboardButton("ꜱʏꜱᴛᴇᴍ", callback_data="system")],
-            [InlineKeyboardButton("ᴜʙᴏᴛ", callback_data="ubot")],
-            [InlineKeyboardButton("ᴜᴘᴅᴀᴛᴇ", callback_data="update")],
+            [InlineKeyboardButton(translate_text(language, "bot_restart"), callback_data="reboot")],
+            [InlineKeyboardButton(translate_text(language, "bot_system"), callback_data="system")],
+            [InlineKeyboardButton(translate_text(language, "bot_userbots"), callback_data="ubot")],
+            [InlineKeyboardButton(translate_text(language, "bot_update"), callback_data="update")],
         ]
         return button
         
