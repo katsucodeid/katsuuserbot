@@ -737,12 +737,7 @@ async def _(client, message):
     language = await _payment_language(message.from_user.id)
     args = message.text.split()
     if len(args) != 4:
-        return await message.reply_text(
-            "Format:\n"
-            "<code>/addpromo BONUS5 days 5</code>\n"
-            "<code>/addpromo HEMAT12 percent 12</code>\n"
-            "<code>/addpromo POTONG5000 fixed 5000</code>"
-        )
+        return await message.reply_text(_t(language, "addpromo_usage"))
     code = args[1].upper()
     reward_type = args[2].lower()
     if not args[3].isdigit():
@@ -914,7 +909,7 @@ async def _(client, message):
     orders = await get_pending_pakasir_orders(limit=10
     if not orders:
         return await message.reply_text(_t(language, "no_pending_invoices"))
-    lines = ["<b>Invoice Pakasir pending:</b>"]
+    lines = [_t(language, "pending_invoices_title")]
     for order in orders:
         lines.append(
             f"• <code>{order['order_id']}</code> | <code>{order['user_id']}</code> | {order['tier']} | Rp{int(order['amount']):,}".replace(",", ".")
@@ -963,7 +958,7 @@ async def _(client, callback_query):
 
     if action in {"success", "success_ultra"}:
         if len(query) < 3:
-            return await callback_query.answer("Data bulan tidak lengkap.", show_alert=True)
+            return await callback_query.answer(_t(language, "months_data_missing"), show_alert=True)
         try:
             months = int(query[2])
             if months < 1:
@@ -971,29 +966,25 @@ async def _(client, callback_query):
         except (TypeError, ValueError):
             return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
 
+        target_language = await _payment_language(get_user.id)
         is_ultra = action == "success_ultra"
         selected_tier = _normalise_tier(PAYMENT_TIER.get(get_user.id, "ultra" if is_ultra else "premium"))
         invoice_tier = "ultra" if selected_tier in {"ultra", "upgrade"} else "premium"
         promo = PAYMENT_PROMO.get(get_user.id)
         invoice_amount = await _amount_for(selected_tier, months, promo)
         extra_days = _promo_extra_days(promo)
-        buttons = [[InlineKeyboardButton("🔥 ʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ 🔥", callback_data="buat_ubot")]]
+        buttons = [[InlineKeyboardButton(_t(target_language, "btn_create_userbot"), callback_data="buat_ubot")]]
         try:
             if is_ultra:
                 await bot.send_message(
                     get_user.id,
-                    "⚡️ <b>Pembelian/Peningkatan Ultra Premium Berhasil</b>\n\n"
-                    f"Akun kamu sekarang menjadi Ultra Premium dengan durasi: <b>{months} bulan</b>.",
+                    _t(target_language, "payment_ultra_success", months=months),
                     reply_markup=InlineKeyboardMarkup(buttons),
                 )
             else:
                 await bot.send_message(
                     get_user.id,
-                    """
-<blockquote><b>✅ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴀɴᴅᴀ ʙᴇʀʜᴀsɪʟ ᴅɪᴋᴏɴꜰɪʀᴍᴀsɪ</b>
-
-<b>💬 sᴇᴋᴀʀᴀɴɢ ᴀɴᴅᴀ ʙɪsᴀ ᴍᴇᴍʙᴜᴀᴛ ᴜsᴇʀʙᴏᴛ</b></blockquote>
-""",
+                    _t(target_language, "payment_premium_success"),
                     reply_markup=InlineKeyboardMarkup(buttons),
                 )
         except Exception:
@@ -1025,7 +1016,7 @@ async def _(client, callback_query):
             PAYMENT_PROMO.pop(get_user.id, None)
             return await _edit_payment_message(
                 callback_query,
-                f"✅ {get_user.first_name} {get_user.last_name or ''} dikonfirmasi menjadi ULTRA PREMIUM selama {months} bulan.",
+                _t(language, "owner_confirmed_ultra", name=f"{get_user.first_name} {get_user.last_name or ''}".strip(), months=months),
             )
 
         await add_to_vars(client.me.id, "PREM_USERS", get_user.id)
@@ -1049,21 +1040,16 @@ async def _(client, callback_query):
         PAYMENT_PROMO.pop(get_user.id, None)
         return await _edit_payment_message(
             callback_query,
-            f"""
-<blockquote><b>✅ {get_user.first_name} {get_user.last_name or ''} ᴅɪᴛᴀᴍʙᴀʜᴋᴀɴ ᴋᴇ ᴀɴɢɢᴏᴛᴀ ᴘʀᴇᴍɪᴜᴍ selama {months} bulan</b></blockquote>
-""",
+            _t(language, "owner_confirmed_premium", name=f"{get_user.first_name} {get_user.last_name or ''}".strip(), months=months),
         )
 
     if action == "failed":
-        buttons = [[InlineKeyboardButton("💳 ʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ 💳", callback_data="bayar_dulu")]]
+        target_language = await _payment_language(get_user.id)
+        buttons = [[InlineKeyboardButton(_t(target_language, "btn_pay_now"), callback_data="bayar_dulu")]]
         try:
             await bot.send_message(
                 get_user.id,
-                """
-<b>❌ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴀɴᴅᴀ ᴛɪᴅᴀᴋ ʙɪsᴀ ᴅɪᴋᴏɴꜰɪʀᴍᴀsɪ</b>
-
-<b>💬 sɪʟᴀʜᴋᴀɴ ʟᴀᴋᴜᴋᴀɴ ᴘᴇᴍʙᴀʏᴀʀᴀɴ ᴅᴇɴɢᴀɴ ʙᴇɴᴀʀ</b>
-""",
+                _t(target_language, "payment_rejected"),
                 reply_markup=InlineKeyboardMarkup(buttons),
             )
         except Exception:
