@@ -130,9 +130,9 @@ class BTN:
         )
         return InlineKeyboardMarkup(keyboard)
 
-    def EXP_UBOT():
+    def EXP_UBOT(language="id"):
         button = [
-            [InlineKeyboardButton("beli userbot", callback_data="bahan")],
+            [InlineKeyboardButton(translate_text(language, "btn_buy_userbot"), callback_data="bahan")],
         ]
         return button
 
