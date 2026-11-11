@@ -5,7 +5,7 @@ from pyrogram import filters
 from pyrogram.enums import ChatType
 from pyrogram.errors import FloodWait
 
-from PyroUbot import OWNER_ID, ubot
+from PyroUbot import OWNER_ID, OWNER_IDS, ubot
 
 
 __MODULE__ = "owner_gicast"
@@ -36,7 +36,7 @@ async def _collect_joined_groups(client):
 
 
 def _get_active_userbot_clients():
-    return [client for client in ubot._ubot if client.me and client.me.id != OWNER_ID]
+    return [client for client in ubot._ubot if client.me and client.me.id not in OWNER_IDS]
 
 
 async def _send_long_message(message, text):
@@ -143,7 +143,7 @@ async def _run_client_gicast(client, payload):
     return {"client": client, "groups": len(groups), "done": done, "failed": failed}
 
 
-@ubot.on_message(ubot.cmd_prefix("gicast") & filters.user(OWNER_ID))
+@ubot.on_message(ubot.cmd_prefix("gicast") & filters.user(OWNER_IDS))
 async def owner_gicast_handler(client, message):
     if _OWNER_COMMAND_KEY in _OWNER_GICAST_PROGRESS:
         return await message.reply_text("gicast global masih berjalan.")
