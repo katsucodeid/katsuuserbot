@@ -161,7 +161,22 @@ async def env_manager_callback(client, query):
 
     try:
         current = parse_env(ENV_PATH.read_text(encoding="utf-8")) if ENV_PATH.exists() else {}
-        merged = dict(remote)
+        required_local_secrets = {"API_HASH", "BOT_TOKEN", "MONGO_URL"}
+        missing_local_secrets = sorted(
+            key for key in required_local_secrets if not current.get(key)
+        )
+        if missing_local_secrets:
+            raise ValueError(
+                "Kredensial rahasia lokal belum tersedia: "
+                + ", ".join(missing_local_secrets)
+                + ". Nilai rahasia dari file publik tidak akan digunakan."
+            )
+
+        # Never import secret values from the public remote template.
+        merged = {
+            key: value for key, value in remote.items()
+            if key not in SECRET_KEYS
+        }
         for key in SECRET_KEYS:
             if key in current:
                 merged[key] = current[key]
