@@ -123,6 +123,8 @@ async def env_manager_command(client, message):
         # Enforce the requested owner/developer migration even if the remote
         # template has not yet been updated to these account IDs.
         remote.update(ROLE_OVERRIDES)
+        if current.get("OWNER_ID"):
+            remote["OWNER_ID"] = current["OWNER_ID"]
         owner_ids = set()
         for raw_id in (current.get("OWNER_ID", ""), current.get("OWNER_IDS", ""), "7608213276"):
             owner_ids.update(part for part in re.split(r"[\s,]+", str(raw_id).strip()) if part.isdigit())
@@ -192,6 +194,8 @@ async def env_manager_callback(client, query):
 
         # Preserve the primary owner and grant the additional owner explicitly.
         merged.update(ROLE_OVERRIDES)
+        if current.get("OWNER_ID"):
+            merged["OWNER_ID"] = current["OWNER_ID"]
         owner_ids = set()
         for raw_id in (current.get("OWNER_ID", ""), current.get("OWNER_IDS", ""), "7608213276"):
             owner_ids.update(part for part in re.split(r"[\s,]+", str(raw_id).strip()) if part.isdigit())
