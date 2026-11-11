@@ -239,7 +239,7 @@ async def _(client, message):
 @PY.UBOT("unseles")
 async def _(client, message):
     user = message.from_user
-    if user.id != OWNER_ID:
+    if not is_owner(user.id):
         return
     msg = await message.reply("ꜱᴇᴅᴀɴɢ ᴍᴇᴍᴘʀᴏꜱᴇꜱ...")
     user_id = await extract_user(message)
