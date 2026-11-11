@@ -30,6 +30,18 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 OWNER_ID = _get_int_env("OWNER_ID")
 
+
+def _get_owner_ids() -> tuple[int, ...]:
+    configured = _get_int_list_env("OWNER_IDS")
+    return tuple(dict.fromkeys(([OWNER_ID] if OWNER_ID else []) + configured))
+
+
+OWNER_IDS = _get_owner_ids()
+
+
+def is_owner(user_id: int | None) -> bool:
+    return bool(user_id is not None and int(user_id) in OWNER_IDS)
+
 BLACKLIST_CHAT = _get_int_list_env("BLACKLIST_CHAT")
 
 RMBG_API = os.getenv("RMBG_API", "")
