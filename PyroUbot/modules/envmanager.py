@@ -12,7 +12,7 @@ import aiohttp
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from PyroUbot import *
-from PyroUbot.config import OWNER_ID
+from PyroUbot.config import OWNER_ID, is_owner
 
 
 __MODULE__ = "env_manager"
@@ -156,7 +156,7 @@ async def env_manager_command(client, message):
 
 @PY.CALLBACK(r"^env_manager_(apply|cancel)$")
 async def env_manager_callback(client, query):
-    if not query.from_user or query.from_user.id != OWNER_ID:
+    if not query.from_user or not is_owner(query.from_user.id):
         return await query.answer("Akses ditolak.", show_alert=True)
 
     if query.data.endswith("cancel"):
