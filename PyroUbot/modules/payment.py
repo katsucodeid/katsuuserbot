@@ -951,7 +951,7 @@ async def _(client, callback_query):
     except Exception as error:
         return await callback_query.answer(_t(language, "user_not_found", error=error), show_alert=True)
 
-    if action in {"success", "success_ultra", "failed"} and callback_query.from_user.id != OWNER_ID:
+    if action in {"success", "success_ultra", "failed"} and not is_owner(callback_query.from_user.id):
         return await callback_query.answer(_t(language, "owner_only"), show_alert=True)
 
     if action in {"success", "success_ultra", "failed"}:
