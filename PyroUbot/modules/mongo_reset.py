@@ -126,3 +126,14 @@ async def confirm_mongo_reset(client, callback_query):
             f"<code>{backup_path}</code>. Periksa database sebelum menjalankan "
             "reset ulang."
         )
+
+
+@PY.CALLBACK("^cancel_mongo_reset$")
+async def cancel_mongo_reset(client, callback_query):
+    actor = callback_query.from_user
+    if not actor or not is_owner(actor.id):
+        return await callback_query.answer(
+            "Akses ditolak. Khusus owner.", show_alert=True
+        )
+    await callback_query.answer("Reset dibatalkan.")
+    await callback_query.message.edit("<b>❎ Reset MongoDB dibatalkan. Tidak ada data yang dihapus.</b>")
