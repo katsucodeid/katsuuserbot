@@ -3,7 +3,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from pyrogram.enums import ChatType
 
 from PyroUbot import *
-from PyroUbot.config import OWNER_ID
+from PyroUbot.config import OWNER_ID, OWNER_IDS, is_owner
 from PyroUbot.config import DEVS
 from .emoji import *
 
@@ -24,7 +24,7 @@ class PY:
         async def function(client, message):
             user = message.from_user
             admin_id = await get_list_from_vars(client.me.id, "ADMIN_USERS")
-            if user.id != OWNER_ID and user.id not in admin_id:
+            if not is_owner(user.id) and user.id not in admin_id:
                 return
             return await func(client, message)
 
@@ -36,7 +36,7 @@ class PY:
             user = message.from_user
             seller_id = await get_list_from_vars(client.me.id, "SELER_USERS")
             admin_id = await get_list_from_vars(client.me.id, "ADMIN_USERS")
-            if user.id != OWNER_ID and user.id not in admin_id and user.id not in seller_id:
+            if not is_owner(user.id) and user.id not in admin_id and user.id not in seller_id:
                 return
             return await func(client, message)
 
@@ -234,7 +234,7 @@ class PY:
     def OWNER(func):
         async def function(client, message):
             user = message.from_user
-            if user.id != OWNER_ID:
+            if not is_owner(user.id):
                 return 
             return await func(client, message)
 
@@ -245,7 +245,7 @@ class PY:
         async def function(client, message):
             seved_users = await get_list_from_vars(client.me.id, "SAVED_USERS")
             user_id = message.from_user.id
-            if user_id != OWNER_ID:
+            if not is_owner(user_id):
                 if user_id not in seved_users:
                     await add_to_vars(client.me.id, "SAVED_USERS", user_id)
                 user_link = f"<a href=tg://user?id={message.from_user.id}>{message.from_user.first_name} {message.from_user.last_name or ''}</a>"
