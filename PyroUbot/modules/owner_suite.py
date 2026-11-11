@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from PyroUbot import *
-from PyroUbot.config import get_missing_required_env
+from PyroUbot.config import get_missing_required_env, is_owner
 
 __MODULE__ = "owner suite"
 __HELP__ = """
@@ -457,7 +457,7 @@ async def _(client, message):
 
 @PY.CALLBACK("owner_security")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id)
         return await callback_query.answer("Owner only", True)
     await _edit_owner_message(callback_query, await _render_security_check(), reply_markup=_owner_back_buttons())
 
@@ -615,7 +615,7 @@ async def _customer_text(client, raw_user):
     else:
         plan = "None"
     roles = []
-    if user_id == OWNER_ID:
+    if is_owner(user_id)
         roles.append("owner")
     if user_id in admin_users:
         roles.append("admin")
