@@ -15,6 +15,8 @@ from PyroUbot import *
 from PyroUbot.core.helpers.i18n import translate_text
 from PyroUbot.config import (
     PAKASIR_API_KEY,
+    OWNER_IDS,
+    is_owner,
     PAKASIR_PAYMENT_METHOD,
     PAKASIR_POLL_INTERVAL,
     PAKASIR_SLUG,
@@ -360,10 +362,11 @@ async def _grant_paid_order(client, order, detail=None):
     except Exception:
         pass
 
-    try:
-        await bot.send_message(
-            OWNER_ID,
-            f"""
+    for owner_id in OWNER_IDS:
+        try:
+            await bot.send_message(
+                owner_id,
+                f"""
 <b>✅ Pakasir payment paid</b>
 <b>Order ID:</b> <code>{order['order_id']}</code>
 <b>User ID:</b> <code>{user_id}</code>
@@ -371,9 +374,9 @@ async def _grant_paid_order(client, order, detail=None):
 <b>{_t(language, 'duration_label')}</b> {months}{f" + {extra_days} hari bonus" if extra_days else ""}
 <b>Amount:</b> {_format_rupiah(int(order.get('amount', 0)))}
 """.replace(",", "."),
-        )
-    except Exception:
-        pass
+            )
+        except Exception:
+            pass
 
     PAYMENT_TIER.pop(user_id, None)
     PAYMENT_MONTH.pop(user_id, None)
@@ -622,7 +625,7 @@ async def _(client, callback_query):
     order = await get_pakasir_order(order_id)
     if not order:
         return await callback_query.answer(_t(language, "invoice_missing"), show_alert=True)
-    if callback_query.from_user.id not in {int(order["user_id"]), OWNER_ID}:
+    if callback_query.from_user.id != int(order["user_id"]) and not is_owner(callback_query.from_user.id):
         return await callback_query.answer(_t(language, "invoice_not_yours"), show_alert=True)
 
     if action == "pakasir_cancel":
@@ -810,7 +813,7 @@ async def _(client, message):
 @PY.CALLBACK("^payment_mode")
 async def _(client, callback_query):
     language = await _payment_language(callback_query.from_user.id)
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer(_t(language, "owner_only"), show_alert=True)
 
     data = callback_query.data.split(maxsplit=1)
@@ -879,13 +882,19 @@ async def _(client, message):
     owner_language = await _payment_language(OWNER_ID)
     buttons = BTN.ADD_EXP(user_id, payment_tier=payment_tier, language=owner_language)
 
-    try:
-        if message.photo:
-            await bot.send_photo(OWNER_ID, message.photo.file_id, caption=caption, reply_markup=buttons)
-        else:
-            await bot.send_document(OWNER_ID, message.document.file_id, caption=caption, reply_markup=buttons)
-    except Exception as error:
-        return await message.reply_text(_t(language, "receipt_forward_failed", error=error))
+    delivered = 0
+    errors = []
+    for owner_id in OWNER_IDS:
+        try:
+            if message.photo:
+                await bot.send_photo(owner_id, message.photo.file_id, caption=caption, reply_markup=buttons)
+            else:
+                await bot.send_document(owner_id, message.document.file_id, caption=caption, reply_markup=buttons)
+            delivered += 1
+        except Exception as error:
+            errors.append(str(error))
+    if not delivered:
+        return await message.reply_text(_t(language, "receipt_forward_failed", error="; ".join(errors)))
 
     CONFIRM_PAYMENT.remove(user_id)
     await message.reply_text(
