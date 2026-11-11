@@ -464,7 +464,7 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("owner_panel")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await _edit_owner_message(callback_query, await _render_owner_panel(), reply_markup=await _owner_buttons())
 
