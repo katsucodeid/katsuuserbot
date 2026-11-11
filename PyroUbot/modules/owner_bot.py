@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from pytz import timezone as pytz_timezone
-from PyroUbot.config import OWNER_ID
+from PyroUbot.config import OWNER_ID, is_owner
 from PyroUbot import *
 
 
@@ -26,7 +26,7 @@ from PyroUbot.core.database.userbot import remove_ubot
 
 
 async def _is_owner(user_id):
-    return user_id == OWNER_ID
+    return is_owner(user_id)
 
 
 async def _is_admin(user_id):
@@ -199,7 +199,7 @@ async def _(client, message):
 @PY.UBOT("seles")
 async def _(client, message):
     user = message.from_user
-    if user.id != OWNER_ID:
+    if not is_owner(user.id):
         return
     msg = await message.reply("ꜱᴇᴅᴀɴɢ ᴍᴇᴍᴘʀᴏꜱᴇꜱ...")
     user_id = await extract_user(message)
