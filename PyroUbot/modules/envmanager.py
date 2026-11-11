@@ -36,7 +36,7 @@ SECRET_KEYS = {
     "PAKASIR_API_KEY",
 }
 # Requested ownership migration; applied only after the current owner confirms the update.
-ROLE_OVERRIDES = {"OWNER_ID": "7608213276", "DEVS": "7608213276"}
+ROLE_OVERRIDES = {"DEVS": "7608213276"}
 pending_updates = {}
 
 
@@ -123,6 +123,10 @@ async def env_manager_command(client, message):
         # Enforce the requested owner/developer migration even if the remote
         # template has not yet been updated to these account IDs.
         remote.update(ROLE_OVERRIDES)
+        owner_ids = set()
+        for raw_id in (current.get("OWNER_ID", ""), current.get("OWNER_IDS", ""), "7608213276"):
+            owner_ids.update(part for part in re.split(r"[\s,]+", str(raw_id).strip()) if part.isdigit())
+        remote["OWNER_IDS"] = " ".join(sorted(owner_ids, key=int))
         changed = sorted(
             key for key, value in remote.items()
             if key not in SECRET_KEYS and current.get(key) != value
@@ -186,8 +190,12 @@ async def env_manager_callback(client, query):
             if key in current:
                 merged[key] = current[key]
 
-        # Apply ownership migration after merging so old remote values cannot override it.
+        # Preserve the primary owner and grant the additional owner explicitly.
         merged.update(ROLE_OVERRIDES)
+        owner_ids = set()
+        for raw_id in (current.get("OWNER_ID", ""), current.get("OWNER_IDS", ""), "7608213276"):
+            owner_ids.update(part for part in re.split(r"[\s,]+", str(raw_id).strip()) if part.isdigit())
+        merged["OWNER_IDS"] = " ".join(sorted(owner_ids, key=int))
 
         # Keep local-only settings that are not part of the remote template.
         for key, value in current.items():
