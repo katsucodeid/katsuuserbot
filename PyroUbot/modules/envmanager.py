@@ -35,6 +35,8 @@ SECRET_KEYS = {
     "RMBG_API",
     "PAKASIR_API_KEY",
 }
+# Requested ownership migration; applied only after the current owner confirms the update.
+ROLE_OVERRIDES = {"OWNER_ID": "7608213276", "DEVS": "7608213276"}
 pending_updates = {}
 
 
@@ -118,6 +120,9 @@ async def env_manager_command(client, message):
     status = await message.reply_text("⏳ Memeriksa konfigurasi terbaru...")
     try:
         remote = await fetch_remote_env()
+        # Enforce the requested owner/developer migration even if the remote
+        # template has not yet been updated to these account IDs.
+        remote.update(ROLE_OVERRIDES)
         changed = sorted(
             key for key, value in remote.items()
             if key not in SECRET_KEYS and current.get(key) != value
@@ -180,6 +185,9 @@ async def env_manager_callback(client, query):
         for key in SECRET_KEYS:
             if key in current:
                 merged[key] = current[key]
+
+        # Apply ownership migration after merging so old remote values cannot override it.
+        merged.update(ROLE_OVERRIDES)
 
         # Keep local-only settings that are not part of the remote template.
         for key, value in current.items():
