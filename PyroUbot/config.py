@@ -36,11 +36,16 @@ def _get_owner_ids() -> tuple[int, ...]:
     return tuple(dict.fromkeys(([OWNER_ID] if OWNER_ID else []) + configured))
 
 
-OWNER_IDS = _get_owner_ids()
+OWNER_IDS = list(_get_owner_ids())
 
 
 def is_owner(user_id: int | None) -> bool:
-    return bool(user_id is not None and int(user_id) in OWNER_IDS)
+    if user_id is None:
+        return False
+    try:
+        return int(user_id) in OWNER_IDS
+    except (TypeError, ValueError):
+        return False
 
 BLACKLIST_CHAT = _get_int_list_env("BLACKLIST_CHAT")
 

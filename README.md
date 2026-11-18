@@ -665,6 +665,14 @@ Terima kasih kepada semua yang telah berkontribusi!
 
 ## API Reference
 
+### Owner management and pricing
+
+- `/addowner user_id` — permanently promote a Telegram user ID to owner. The role is stored in MongoDB and restored on restart.
+- `/getowners` — list active owner IDs.
+- `/setdiskon percentage minimum_thousands` — configure automatic discount. Example: `/setdiskon 12 40` means 12% off when the purchase total is above Rp40,000.
+
+The primary owner remains configured through `OWNER_ID`; optional environment-based additional owners can be listed in `OWNER_IDS` separated by spaces. Owners added with `/addowner` are persisted in the database.
+
 ### Bot Commands API
 
 #### Userbot Management

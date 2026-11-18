@@ -12,6 +12,8 @@ __HELP__ = """
 
 Perintah owner:
 <code>{0}ownercmd</code> - menu perintah khusus owner dengan tombol kategori
+<code>{0}addowner</code> [user_id] - angkat user menjadi owner
+<code>{0}getowners</code> - lihat daftar owner aktif
 <code>{0}ownerpanel</code> - dashboard bisnis dan operasional
 <code>{0}securitycheck</code> - cek konfigurasi sensitif
 <code>{0}customer</code> [id/username] - profil customer 360
@@ -151,6 +153,8 @@ OWNER_MENU_SECTIONS = {
             ("getseles", "Lihat daftar reseller aktif."),
             ("addadmin / unadmin [id]", "Kelola admin internal."),
             ("getadmin", "Lihat daftar admin internal."),
+            ("addowner [user_id]", "Angkat user menjadi owner permanen."),
+            ("getowners", "Lihat seluruh owner aktif."),
         ],
     },
     "billing": {
@@ -159,6 +163,7 @@ OWNER_MENU_SECTIONS = {
             ("invoice [id] premium|ultra [bulan] [nominal]", "Buat invoice manual untuk transaksi offline."),
             ("auditlog", "Pantau aktivitas penting owner/admin."),
             ("ownerpanel", "Lihat ringkasan paid/pending invoice, expired, dan tim."),
+            ("setdiskon [persen] [minimal_ribu]", "Atur diskon otomatis berdasarkan persentase dan batas harga."),
             ("payment", "Tampilkan instruksi pembayaran ke user."),
             ("cekprem [id]", "Cek masa aktif premium customer bila modul tersedia."),
         ],
@@ -457,7 +462,7 @@ async def _(client, message):
 
 @PY.CALLBACK("owner_security")
 async def _(client, callback_query):
-    if not is_owner(callback_query.from_user.id)
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await _edit_owner_message(callback_query, await _render_security_check(), reply_markup=_owner_back_buttons())
 
@@ -471,14 +476,14 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("owner_menu_home")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await _edit_owner_message(callback_query, _render_owner_menu(), reply_markup=_owner_menu_buttons())
 
 
 @PY.CALLBACK("owner_menu_(customer|billing|broadcast|system)")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     section = callback_query.data.rsplit("_", 1)[-1]
     await _edit_owner_message(callback_query, _render_owner_section(section), reply_markup=_owner_back_buttons())
@@ -486,14 +491,14 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("owner_menu_saran")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await _edit_owner_message(callback_query, _render_owner_suggestions(), reply_markup=_owner_back_buttons())
 
 
 @PY.CALLBACK("owner_feature_(.*?)")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
 
     feature_key = callback_query.data.split("owner_feature_", 1)[-1]
@@ -592,9 +597,58 @@ async def _(client, message):
 
 @PY.CALLBACK("owner_audit")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await callback_query.edit_message_text(await _render_audit(), reply_markup=_owner_back_buttons())
+
+
+async def _addowner_command(client, message):
+    args = (message.text or "").split(maxsplit=1)
+    if len(args) != 2 or not args[1].strip().isdigit():
+        return await message.reply_text(
+            "Format: <code>/addowner user_id</code>\n"
+            "Contoh: <code>/addowner 123456789</code>"
+        )
+
+    target_id = int(args[1].strip())
+    if target_id <= 0:
+        return await message.reply_text("User ID harus berupa angka positif.")
+
+    added = await add_owner_id(target_id, message.from_user.id)
+    await add_owner_audit(
+        message.from_user.id,
+        "owner_added" if added else "owner_already_exists",
+        target_id,
+        {"target_id": target_id},
+    )
+    if added:
+        return await message.reply_text(
+            f"✅ User <code>{target_id}</code> berhasil diangkat menjadi owner.\n"
+            "Akses owner langsung aktif dan tetap tersimpan setelah restart."
+        )
+    await message.reply_text(f"ℹ️ User <code>{target_id}</code> sudah terdaftar sebagai owner.")
+
+
+async def _getowners_command(client, message):
+    owner_ids = sorted(set(OWNER_IDS))
+    lines = ["<blockquote><b>👑 DAFTAR OWNER</b>", ""]
+    lines.extend(f"• <code>{user_id}</code>" for user_id in owner_ids)
+    lines.append(f"\nTotal: <b>{len(owner_ids)}</b></blockquote>")
+    await message.reply_text("\n".join(lines))
+
+
+@PY.BOT("addowner")
+@PY.UBOT("addowner")
+@PY.OWNER
+async def _(client, message):
+    await _addowner_command(client, message)
+
+
+@PY.BOT("getowners")
+@PY.UBOT("getowners")
+@PY.OWNER
+async def _(client, message):
+    await _getowners_command(client, message)
 
 
 async def _customer_text(client, raw_user):
@@ -615,7 +669,7 @@ async def _customer_text(client, raw_user):
     else:
         plan = "None"
     roles = []
-    if is_owner(user_id)
+    if is_owner(user_id):
         roles.append("owner")
     if user_id in admin_users:
         roles.append("admin")

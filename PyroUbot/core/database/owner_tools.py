@@ -5,6 +5,37 @@ from PyroUbot.core.database import mongodb
 
 owner_audit = mongodb.owner_audit
 owner_invoices = mongodb.owner_invoices
+owner_roles = mongodb.owner_roles
+
+
+async def load_dynamic_owners():
+    """Load persisted additional owners into the shared runtime owner registry."""
+    from PyroUbot.config import OWNER_ID, OWNER_IDS
+
+    cursor = owner_roles.find({}, {"_id": 1})
+    saved_ids = [int(row["_id"]) async for row in cursor]
+    merged = list(dict.fromkeys(([OWNER_ID] if OWNER_ID else []) + list(OWNER_IDS) + saved_ids))
+    OWNER_IDS[:] = merged
+    return merged
+
+
+async def add_owner_id(user_id: int, actor_id: int):
+    """Persist an additional owner and make the role active immediately."""
+    from PyroUbot.config import OWNER_IDS
+
+    user_id = int(user_id)
+    actor_id = int(actor_id)
+    was_owner = user_id in OWNER_IDS
+    await owner_roles.update_one(
+        {"_id": user_id},
+        {"$setOnInsert": {"added_by": actor_id, "created_at": datetime.now(timezone.utc)}},
+        upsert=True,
+    )
+    if not was_owner:
+        OWNER_IDS.append(user_id)
+    return not was_owner
+
+
 
 
 async def add_owner_audit(
