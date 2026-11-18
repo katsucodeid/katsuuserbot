@@ -14,6 +14,7 @@ async def shutdown(signal, loop):
 
 async def main():
     validate_config()
+    await load_dynamic_owners()
     await init_aiohttp_session()
     await bot.start()
     for _ubot in await get_userbots():
