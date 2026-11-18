@@ -7,6 +7,7 @@ from pyrogram.types import (InlineKeyboardButton, InlineQueryResultArticle,
 
 from PyroUbot import *
 from PyroUbot.core.helpers.i18n import translate_text
+from PyroUbot.config import is_owner
 
 
 def detect_url_links(text):
@@ -139,7 +140,7 @@ class BTN:
     
     def START(message):
         language = ubot._language.get(ubot._language_cache_key(message.from_user.id, "user"), "id")
-        if not message.from_user.id == OWNER_ID:
+        if not is_owner(message.from_user.id):
             button = [
                 [InlineKeyboardButton(translate_text(language, "buy_userbot"), callback_data="bahan")],
                 [InlineKeyboardButton(translate_text(language, "change_language"), callback_data="change_language")],
