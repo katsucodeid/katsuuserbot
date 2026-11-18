@@ -9,6 +9,9 @@ from pyrogram.raw import functions
 
 from PyroUbot import *
 from PyroUbot.core.helpers.i18n import translate_text
+from PyroUbot.config import is_owner
+from PyroUbot.core.database.expired import is_unlimited_expired
+from PyroUbot.core.helpers.status import get_user_access_status, get_user_access_expiry
 
 
 __MODULE__ = "add_ubot"
@@ -35,7 +38,7 @@ async def is_user_subscription_active(client, user_id: int) -> bool:
     trial_users = await get_list_from_vars(client.me.id, "TRIAL_USERS") or []
     admin_users = await get_list_from_vars(client.me.id, "ADMIN_USERS") or []
 
-    if user_id == OWNER_ID or user_id in admin_users:
+    if is_owner(user_id) or user_id in admin_users or await is_unlimited_expired(user_id):
         return True
 
     is_registered = (
@@ -168,11 +171,11 @@ async def _(client, callback_query):
         buttons = [
             [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
         ]
-        exp = await get_expired_date(user_id)
+        access_status = await get_user_access_status(client.me.id, user_id)
+        waktu = await get_user_access_expiry(client.me.id, user_id)
         prefix = await get_pref(user_id)
-        waktu = exp.strftime("%d-%m-%Y") if exp else "None"
         return await callback_query.edit_message_text(
-            f"<blockquote><b>{_t(language, 'userbot_status_title')}</b>\n{_t(language, 'userbot_status_active')}\n{_t(language, 'userbot_status_prefix', prefix=prefix[0])}\n{_t(language, 'userbot_status_expiry', date=waktu)}</blockquote>",
+            f"<blockquote><b>{_t(language, 'userbot_status_title')}</b>\n{_t(language, 'userbot_status_active')}\n<b>Status akses:</b> {access_status}\n{_t(language, 'userbot_status_prefix', prefix=prefix[0])}\n{_t(language, 'userbot_status_expiry', date=waktu)}</blockquote>",
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(buttons),
         )
