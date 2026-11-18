@@ -254,11 +254,15 @@ class PY:
                     [InlineKeyboardButton("👤 ᴅᴀᴘᴀᴛᴋᴀɴ ᴘʀᴏғɪʟ 👤", callback_data=f"profil {message.from_user.id}"),
                     InlineKeyboardButton("🗯 ᴊᴀᴡᴀʙ ᴘᴇsᴀɴ 🗯", callback_data=f"jawab_pesan {message.from_user.id}")],
                 ]
-                await bot.send_message(
-                    OWNER_ID,
-                    formatted_text,
-                    reply_markup=InlineKeyboardMarkup(buttons),
-                )
+                for owner_id in OWNER_IDS:
+                    try:
+                        await bot.send_message(
+                            owner_id,
+                            formatted_text,
+                            reply_markup=InlineKeyboardMarkup(buttons),
+                        )
+                    except Exception:
+                        continue
             return await func(client, message)
 
         return function
