@@ -18,6 +18,7 @@ Perintah owner:
 <code>{0}securitycheck</code> - cek konfigurasi sensitif
 <code>{0}customer</code> [id/username] - profil customer 360
 <code>{0}invoice</code> [id/username] [premium/ultra] [bulan] [nominal] - buat invoice manual
+<code>{0}approvecustom</code> [user_id] [premium/ultra] [bulan] - setujui bukti bayar dengan durasi custom (1–1.200 bulan); tombol Unlimited tersedia pada bukti bayar
 <code>{0}auditlog</code> - lihat audit owner terbaru
 <code>{0}health</code> - status singkat userbot aktif
 <code>{0}obc</code> [all/premium/ultra/trial/expired] [teks/reply] - broadcast segmentasi
@@ -161,6 +162,7 @@ OWNER_MENU_SECTIONS = {
         "title": "💳 BILLING & RETENTION",
         "items": [
             ("invoice [id] premium|ultra [bulan] [nominal]", "Buat invoice manual untuk transaksi offline."),
+            ("approvecustom [id] premium|ultra [bulan]", "Setujui bukti pembayaran dengan durasi custom hingga 1.200 bulan; tombol Unlimited tersedia pada bukti pembayaran."),
             ("auditlog", "Pantau aktivitas penting owner/admin."),
             ("ownerpanel", "Lihat ringkasan paid/pending invoice, expired, dan tim."),
             ("setdiskon [persen] [minimal_ribu]", "Atur diskon otomatis berdasarkan persentase dan batas harga."),
@@ -225,8 +227,8 @@ OWNER_FEATURES = {
     },
     "invoice": {
         "title": "🧾 Invoice",
-        "command": "invoice [id] premium|ultra [bulan] [nominal]",
-        "description": "Buat invoice manual untuk transaksi offline dan arsip pembayaran owner.",
+        "command": "invoice / approvecustom [id] [tier] [durasi]",
+        "description": "Buat invoice manual, setujui bukti pembayaran, pilih durasi custom hingga 1.200 bulan atau unlimited, dan arsipkan transaksi.",
         "button_based": False,
     },
     "auditlog": {
