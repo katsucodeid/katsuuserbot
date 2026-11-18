@@ -717,7 +717,7 @@ async def _(client, message):
         config = await _get_auto_discount_config()
         return await message.reply_text(
             _t(language, "setdiscount_usage")
-            + "\\n\\nPengaturan saat ini: "
+            + " | Pengaturan saat ini: "
             + f"<b>{config['percent']}%</b> untuk transaksi di atas "
             + f"<b>{_format_rupiah(config['threshold'])}</b>."
         )
