@@ -353,8 +353,11 @@ async def _grant_paid_order(client, order, detail=None):
 
 <b>{_t(language, 'order_id_label')}</b> <code>{order['order_id']}</code>
 <b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
-<b>{_t(language, 'duration_label')}</b> {months}
+<b>{_t(language, 'duration_label')}</b> {months} bulan
 <b>{_t(language, 'expired_label')}</b> {expired.strftime('%d-%m-%Y')}
+<b>Nominal:</b> {_format_rupiah(int(order.get('amount', 0)))}
+<b>No. Invoice:</b> <code>{invoice_id}</code>
+<b>Tanggal pembayaran:</b> {datetime.now(pytz_timezone('Asia/Jakarta')).strftime('%d-%m-%Y %H:%M:%S')} WIB
 
 <b>{_t(language, 'paid_active_create')}</b></blockquote>
 """,
@@ -374,6 +377,8 @@ async def _grant_paid_order(client, order, detail=None):
 <b>{_t(language, 'package_label')}</b> {PACKAGE_LABEL[tier]}
 <b>{_t(language, 'duration_label')}</b> {months}{f" + {extra_days} hari bonus" if extra_days else ""}
 <b>Amount:</b> {_format_rupiah(int(order.get('amount', 0)))}
+<b>Invoice ID:</b> <code>{invoice_id}</code>
+<b>Payment date:</b> {datetime.now(pytz_timezone('Asia/Jakarta')).strftime('%d-%m-%Y %H:%M:%S')} WIB
 """.replace(",", "."),
             )
         except Exception:
