@@ -708,16 +708,28 @@ async def _(client, message):
 
 
 @PY.BOT("setdiskon")
+@PY.UBOT("setdiskon")
 @PY.OWNER
 async def _(client, message):
     language = await _payment_language(message.from_user.id)
-    args = message.text.split()
+    args = (message.text or "").split()
     if len(args) != 3 or not args[1].isdigit() or not args[2].isdigit():
-        return await message.reply_text(_t(language, "setdiscount_usage"))
-    threshold = int(args[1])
-    percent = int(args[2])
+        config = await _get_auto_discount_config()
+        return await message.reply_text(
+            _t(language, "setdiscount_usage")
+            + "\\n\\nPengaturan saat ini: "
+            + f"<b>{config['percent']}%</b> untuk transaksi di atas "
+            + f"<b>{_format_rupiah(config['threshold'])}</b>."
+        )
+
+    percent = int(args[1])
+    threshold_thousands = int(args[2])
     if percent < 0 or percent > 100:
         return await message.reply_text(_t(language, "discount_percent_range"))
+    if threshold_thousands < 0 or threshold_thousands > 100000000:
+        return await message.reply_text("Jumlah minimal harus 0 sampai 100.000.000 ribu.")
+
+    threshold = threshold_thousands * 1000
     config = {"threshold": threshold, "percent": percent}
     await set_vars(bot.me.id, AUTO_DISCOUNT_VAR, json.dumps(config))
     await add_owner_audit(message.from_user.id, "auto_discount_changed", message.from_user.id, config)
