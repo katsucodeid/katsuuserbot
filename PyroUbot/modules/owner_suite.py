@@ -156,14 +156,12 @@ OWNER_MENU_SECTIONS = {
             ("getadmin", "Lihat daftar admin internal."),
             ("addowner [user_id]", "Angkat user menjadi owner permanen dengan akses penuh dan hak tanpa kedaluwarsa."),
             ("getowners", "Tampilkan semua owner aktif yang tersimpan di MongoDB."),
-            ("getowners", "Lihat seluruh owner aktif."),
         ],
     },
     "billing": {
         "title": "💳 BILLING & RETENTION",
         "items": [
             ("invoice [id] premium|ultra [bulan] [nominal]", "Buat invoice manual untuk transaksi offline."),
-            ("approvecustom [id] premium|ultra [bulan]", "Setujui bukti pembayaran dengan durasi custom hingga 1.200 bulan; tombol Unlimited tersedia pada bukti pembayaran."),
             ("auditlog", "Pantau aktivitas penting owner/admin."),
             ("ownerpanel", "Lihat ringkasan paid/pending invoice, expired, dan tim."),
             ("setdiskon [persen] [minimal_ribu]", "Atur diskon otomatis berdasarkan persentase dan batas harga."),
