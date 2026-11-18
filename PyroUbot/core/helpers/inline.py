@@ -115,6 +115,10 @@ class BTN:
             for month in range(1, 13)
         ]
         keyboard = [month_buttons[index:index + 3] for index in range(0, len(month_buttons), 3)]
+        keyboard.append([
+            InlineKeyboardButton("✍️ Custom durasi", callback_data=f"custom_exp {int(user_id)} {payment_tier}"),
+            InlineKeyboardButton("♾️ Unlimited", callback_data=f"success_unlimited {int(user_id)}"),
+        ])
         keyboard.append(
             [
                 InlineKeyboardButton(
