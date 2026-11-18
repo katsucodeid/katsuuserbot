@@ -34,6 +34,7 @@ CONFIRM_PAYMENT = []
 PAYMENT_TIER = {}
 PAYMENT_MONTH = {}
 PAYMENT_PROMO = {}
+PAYMENT_AMOUNT = {}
 PAKASIR_CHECKER_TASK = None
 
 PAKASIR_BASE_URL = "https://app.pakasir.com"
@@ -514,6 +515,7 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
     promo = PAYMENT_PROMO.get(user_id)
     payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
+    PAYMENT_AMOUNT[user_id] = amount
     if user_id not in CONFIRM_PAYMENT:
         CONFIRM_PAYMENT.append(user_id)
 
@@ -981,7 +983,9 @@ async def _approve_manual_receipt(client, owner_id, target_user, tier, months=No
         await add_to_vars(client.me.id, "PREM_USERS", user_id)
         await remove_from_vars(client.me.id, "ULTRA_PREM", user_id)
 
-    invoice_amount = 0 if unlimited else await _amount_for(tier, int(months), promo)
+    invoice_amount = PAYMENT_AMOUNT.get(user_id)
+    if invoice_amount is None:
+        invoice_amount = 0 if unlimited else await _amount_for(tier, int(months), promo)
     invoice_id = await create_owner_invoice(
         user_id, invoice_tier, invoice_months, invoice_amount, owner_id, status="paid"
     )
@@ -1006,6 +1010,7 @@ async def _approve_manual_receipt(client, owner_id, target_user, tier, months=No
     PAYMENT_TIER.pop(user_id, None)
     PAYMENT_MONTH.pop(user_id, None)
     PAYMENT_PROMO.pop(user_id, None)
+    PAYMENT_AMOUNT.pop(user_id, None)
     return f"✅ {target_user.first_name} berhasil diaktifkan sebagai {invoice_tier}. Durasi: {duration_text}."
 
 
