@@ -1002,7 +1002,10 @@ async def _approve_manual_receipt(client, owner_id, target_user, tier, months=No
             f"<b>Paket:</b> {PACKAGE_LABEL[tier]}\n"
             f"<b>Durasi:</b> {duration_text}\n"
             f"<b>Masa aktif:</b> {'Tidak terbatas' if unlimited else expired.strftime('%d-%m-%Y')}\n"
-            f"<b>Status:</b> Aktif</blockquote>",
+            f"<b>Status:</b> Aktif\n"
+            f"<b>Nominal:</b> {_format_rupiah(invoice_amount)}\n"
+            f"<b>No. Bukti/Invoice:</b> <code>{invoice_id}</code>\n"
+            f"<b>Tanggal verifikasi:</b> {datetime.now(pytz_timezone('Asia/Jakarta')).strftime('%d-%m-%Y %H:%M:%S')} WIB</blockquote>",
             reply_markup=InlineKeyboardMarkup(buttons),
         )
     except Exception:
@@ -1072,7 +1075,11 @@ async def _(client, callback_query):
         await callback_query.answer(_t(language, "payment_processing"))
 
     if action in {"success", "success_ultra", "success_unlimited"}:
-        tier = "ultra" if action == "success_ultra" else _normalise_tier(PAYMENT_TIER.get(get_user.id, "premium"))
+        tier = (
+            "ultra" if action == "success_ultra"
+            else _normalise_tier(query[2]) if action == "success_unlimited" and len(query) > 2
+            else _normalise_tier(PAYMENT_TIER.get(get_user.id, "premium"))
+        )
         unlimited = action == "success_unlimited"
         if unlimited:
             result = await _approve_manual_receipt(client, callback_query.from_user.id, get_user, tier, unlimited=True)
@@ -1118,6 +1125,7 @@ async def _(client, callback_query):
         PAYMENT_TIER.pop(get_user.id, None)
         PAYMENT_MONTH.pop(get_user.id, None)
         PAYMENT_PROMO.pop(get_user.id, None)
+        PAYMENT_AMOUNT.pop(get_user.id, None)
         return await _edit_payment_message(
             callback_query,
             f"""
