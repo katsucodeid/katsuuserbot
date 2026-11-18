@@ -68,7 +68,7 @@ async def _collect_owner_stats():
     expiring_soon = 0
     no_expiry = 0
     now = datetime.now()
-    checked_ids = set(prem_users + ultra_users + trial_users)
+    checked_ids = set(prem_users + ultra_users + trial_users + OWNER_IDS)
     for userbot_data in userbots_db:
         userbot_id = _safe_int(userbot_data.get("name"))
         if userbot_id is not None:
@@ -99,6 +99,7 @@ async def _collect_owner_stats():
         "trial": len(trial_users),
         "seller": len(seller_users),
         "admin": len(admin_users),
+        "owners": len(OWNER_IDS),
         "expired": expired_count,
         "expiring_soon": expiring_soon,
         "no_expiry": no_expiry,
@@ -135,6 +136,7 @@ async def _render_owner_panel():
 • Pending: <code>{stats['pending_invoice']}</code> / <code>{stats['pending_amount']}</code>
 
 <b>🧑‍💼 Tim</b>
+• Owner: <code>{stats['owners']}</code>
 • Admin: <code>{stats['admin']}</code>
 • Seller: <code>{stats['seller']}</code>
 
