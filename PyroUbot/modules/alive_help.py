@@ -7,7 +7,7 @@ import sys
 import traceback
 from datetime import datetime
 from io import BytesIO, StringIO
-from PyroUbot.config import OWNER_ID
+from PyroUbot.config import OWNER_ID, is_owner
 import psutil
 from PyroUbot import *
 from datetime import datetime
@@ -151,7 +151,7 @@ async def _(client, callback_query):
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
     language = await ubot.get_language(user_id, scope="user")
-    if user_id not in await get_list_from_vars(client.me.id, "ADMIN_USERS"):
+    if not is_owner(user_id) and user_id not in (await get_list_from_vars(client.me.id, "ADMIN_USERS") or []):
         return await callback_query.answer(translate_text(language, "help_unauthorized_button"), True)
     await callback_query.answer(translate_text(language, "help_restart_done"), True)
     subprocess.call(["bash", "start.sh"])
@@ -160,7 +160,7 @@ async def _(client, callback_query):
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
     language = await ubot.get_language(user_id, scope="user")
-    if not user_id == OWNER_ID:
+    if not is_owner(user_id):
         return await callback_query.answer(translate_text(language, "help_unauthorized_button"), True)
     out = subprocess.check_output(["git", "pull"]).decode("UTF-8")
     if "Already up to date." in str(out):
