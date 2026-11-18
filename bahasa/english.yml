@@ -350,7 +350,7 @@ translations:
   months_number: "The number of months must be a number."
   months_range: "Duration must be between 1 and 12 months."
   promo_not_found: "Promo code <code>{code}</code> was not found or is inactive."
-  setdiscount_usage: "Format: <code>/setdiskon 40000 12</code>"
+  setdiscount_usage: "Format: <code>/setdiskon 12 40</code> — 12% off for transactions above Rp40,000. Order: percentage, then minimum price in thousands."
   discount_percent_range: "Discount percentage must be between 0 and 100."
   discount_updated: "Automatic discount updated: purchases over {amount} receive a {percent}% discount."
   addpromo_usage: "Format:\n<code>/addpromo BONUS5 days 5</code>\n<code>/addpromo HEMAT12 percent 12</code>\n<code>/addpromo POTONG5000 fixed 5000</code>"
