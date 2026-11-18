@@ -163,6 +163,7 @@ OWNER_MENU_SECTIONS = {
             ("invoice [id] premium|ultra [bulan] [nominal]", "Buat invoice manual untuk transaksi offline."),
             ("auditlog", "Pantau aktivitas penting owner/admin."),
             ("ownerpanel", "Lihat ringkasan paid/pending invoice, expired, dan tim."),
+            ("setdiskon [persen] [minimal_ribu]", "Atur diskon otomatis berdasarkan persentase dan batas harga."),
             ("payment", "Tampilkan instruksi pembayaran ke user."),
             ("cekprem [id]", "Cek masa aktif premium customer bila modul tersedia."),
         ],
@@ -482,7 +483,7 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("owner_menu_(customer|billing|broadcast|system)")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     section = callback_query.data.rsplit("_", 1)[-1]
     await _edit_owner_message(callback_query, _render_owner_section(section), reply_markup=_owner_back_buttons())
@@ -490,14 +491,14 @@ async def _(client, callback_query):
 
 @PY.CALLBACK("owner_menu_saran")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await _edit_owner_message(callback_query, _render_owner_suggestions(), reply_markup=_owner_back_buttons())
 
 
 @PY.CALLBACK("owner_feature_(.*?)")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
 
     feature_key = callback_query.data.split("owner_feature_", 1)[-1]
@@ -596,7 +597,7 @@ async def _(client, message):
 
 @PY.CALLBACK("owner_audit")
 async def _(client, callback_query):
-    if callback_query.from_user.id != OWNER_ID:
+    if not is_owner(callback_query.from_user.id):
         return await callback_query.answer("Owner only", True)
     await callback_query.edit_message_text(await _render_audit(), reply_markup=_owner_back_buttons())
 
