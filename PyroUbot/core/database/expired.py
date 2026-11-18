@@ -5,6 +5,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from PyroUbot.core.database import mongo_client
 from PyroUbot import bot, OWNER_ID, ubot # [PERBAIKAN] Impor ubot
+from PyroUbot.config import is_owner
 from PyroUbot.core.database.variabel import get_list_from_vars, remove_from_vars, get_vars, remove_vars
 from PyroUbot.core.database.userbot import remove_ubot # [PERBAIKAN] Impor remove_ubot
 
@@ -66,7 +67,7 @@ async def check_expired_users():
         # [PERBAIKAN] Hapus cek 'if user_id in free_trial_users'
         # Sekarang ini akan memeriksa SEMUA pengguna di PREM_USERS
         
-        if await is_unlimited_expired(user_id):
+        if is_owner(user_id) or await is_unlimited_expired(user_id):
             continue
 
         expired_date = await get_expired_date(user_id)
@@ -150,7 +151,7 @@ async def check_expired_sellers():
     
     for user_id in seles_users:
         # Skip if it's the owner
-        if user_id == OWNER_ID:
+        if is_owner(user_id):
             continue
             
         # Check if user is a permanent seller
