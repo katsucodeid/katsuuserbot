@@ -34,6 +34,7 @@ CONFIRM_PAYMENT = []
 PAYMENT_TIER = {}
 PAYMENT_MONTH = {}
 PAYMENT_PROMO = {}
+PAYMENT_AMOUNT = {}
 PAKASIR_CHECKER_TASK = None
 
 PAKASIR_BASE_URL = "https://app.pakasir.com"
@@ -514,6 +515,7 @@ async def _send_manual_payment_invoice(user_id: int, tier: str, months: int):
     promo = PAYMENT_PROMO.get(user_id)
     payment_summary, detail = await _payment_summary(tier, months, promo, language)
     amount = detail["amount"]
+    PAYMENT_AMOUNT[user_id] = amount
     if user_id not in CONFIRM_PAYMENT:
         CONFIRM_PAYMENT.append(user_id)
 
@@ -950,7 +952,110 @@ async def _(client, message):
     await message.reply_text(_t(language, "simulation_sent", result=result))
 
 
-@PY.CALLBACK("^(success|success_ultra|failed|home)")
+async def _approve_manual_receipt(client, owner_id, target_user, tier, months=None, unlimited=False):
+    """Grant a manually verified payment with a finite or unlimited duration."""
+    user_id = int(target_user.id)
+    language = await _payment_language(user_id)
+    tier = _normalise_tier(tier)
+    is_ultra = tier in {"ultra", "upgrade"}
+    invoice_tier = "ultra" if is_ultra else "premium"
+    promo = PAYMENT_PROMO.get(user_id)
+    extra_days = _promo_extra_days(promo)
+    if unlimited:
+        await set_unlimited_expired(user_id)
+        duration_text = "Unlimited (tidak terbatas)"
+        invoice_months = 0
+    else:
+        months = int(months)
+        if not 1 <= months <= 1200:
+            raise ValueError("Durasi harus 1 sampai 1.200 bulan.")
+        now = datetime.now(pytz_timezone("Asia/Jakarta"))
+        expired = now + relativedelta(months=months, days=extra_days)
+        await rem_unlimited_expired(user_id)
+        await set_expired_date(user_id, expired)
+        duration_text = f"{months} bulan"
+        invoice_months = months
+
+    if is_ultra:
+        await add_to_vars(client.me.id, "ULTRA_PREM", user_id)
+        await remove_from_vars(client.me.id, "PREM_USERS", user_id)
+    else:
+        await add_to_vars(client.me.id, "PREM_USERS", user_id)
+        await remove_from_vars(client.me.id, "ULTRA_PREM", user_id)
+
+    invoice_amount = PAYMENT_AMOUNT.get(user_id)
+    if invoice_amount is None:
+        invoice_amount = 0 if unlimited else await _amount_for(tier, int(months), promo)
+    invoice_id = await create_owner_invoice(
+        user_id, invoice_tier, invoice_months, invoice_amount, owner_id, status="paid"
+    )
+    await add_owner_audit(
+        owner_id, "payment_approved", user_id,
+        {"tier": tier, "months": invoice_months, "unlimited": unlimited,
+         "extra_days": extra_days, "promo": promo or {}, "invoice_id": invoice_id},
+    )
+    try:
+        buttons = [[InlineKeyboardButton(_t(language, "btn_create_userbot"), callback_data="buat_ubot")]]
+        await bot.send_message(
+            user_id,
+            f"<blockquote><b>✅ Pembayaran disetujui</b>\n\n"
+            f"<b>Paket:</b> {PACKAGE_LABEL[tier]}\n"
+            f"<b>Durasi:</b> {duration_text}\n"
+            f"<b>Masa aktif:</b> {'Tidak terbatas' if unlimited else expired.strftime('%d-%m-%Y')}\n"
+            f"<b>Status:</b> Aktif\n"
+            f"<b>Nominal:</b> {_format_rupiah(invoice_amount)}\n"
+            f"<b>No. Bukti/Invoice:</b> <code>{invoice_id}</code>\n"
+            f"<b>Tanggal verifikasi:</b> {datetime.now(pytz_timezone('Asia/Jakarta')).strftime('%d-%m-%Y %H:%M:%S')} WIB</blockquote>",
+            reply_markup=InlineKeyboardMarkup(buttons),
+        )
+    except Exception:
+        pass
+    PAYMENT_TIER.pop(user_id, None)
+    PAYMENT_MONTH.pop(user_id, None)
+    PAYMENT_PROMO.pop(user_id, None)
+    PAYMENT_AMOUNT.pop(user_id, None)
+    return f"✅ {target_user.first_name} berhasil diaktifkan sebagai {invoice_tier}. Durasi: {duration_text}."
+
+
+@PY.CALLBACK("^custom_exp")
+async def _(client, callback_query):
+    if not is_owner(callback_query.from_user.id):
+        return await callback_query.answer(_t("id", "owner_only"), show_alert=True)
+    data = callback_query.data.split()
+    if len(data) != 3:
+        return await callback_query.answer("Data custom durasi tidak valid.", show_alert=True)
+    user_id, tier = int(data[1]), _normalise_tier(data[2])
+    await callback_query.message.reply_text(
+        "✍️ <b>Custom durasi pembayaran</b>\n"
+        f"Target: <code>{user_id}</code> · Paket: <b>{PACKAGE_LABEL[tier]}</b>\n\n"
+        "Kirim perintah berikut dengan jumlah bulan yang diinginkan (1–1.200):\n"
+        f"<code>/approvecustom {user_id} {tier} JUMLAH_BULAN</code>\n"
+        "Contoh: <code>/approvecustom 123456789 ultra 18</code>"
+    )
+    await callback_query.answer("Instruksi custom durasi dikirim.")
+
+
+@PY.BOT("approvecustom")
+@PY.OWNER
+async def _(client, message):
+    args = (message.text or "").split()
+    if len(args) != 4 or not args[1].isdigit() or args[2].lower() not in {"premium", "ultra"} or not args[3].isdigit():
+        return await message.reply_text(
+            "Format: <code>/approvecustom user_id premium|ultra bulan</code>\n"
+            "Contoh: <code>/approvecustom 123456789 ultra 18</code>"
+        )
+    user_id, tier, months = int(args[1]), args[2].lower(), int(args[3])
+    if not 1 <= months <= 1200:
+        return await message.reply_text("Durasi harus 1 sampai 1.200 bulan.")
+    try:
+        target = await bot.get_users(user_id)
+        result = await _approve_manual_receipt(client, message.from_user.id, target, tier, months=months)
+    except Exception as error:
+        return await message.reply_text(f"Gagal mengaktifkan pembayaran: <code>{error}</code>")
+    await message.reply_text(result)
+
+
+@PY.CALLBACK("^(success|success_ultra|success_unlimited|failed|home)")
 async def _(client, callback_query):
     language = await _payment_language(callback_query.from_user.id)
     query = callback_query.data.split()
@@ -963,98 +1068,32 @@ async def _(client, callback_query):
     except Exception as error:
         return await callback_query.answer(_t(language, "user_not_found", error=error), show_alert=True)
 
-    if action in {"success", "success_ultra", "failed"} and not is_owner(callback_query.from_user.id):
+    if action in {"success", "success_ultra", "success_unlimited", "failed"} and not is_owner(callback_query.from_user.id):
         return await callback_query.answer(_t(language, "owner_only"), show_alert=True)
 
-    if action in {"success", "success_ultra", "failed"}:
+    if action in {"success", "success_ultra", "success_unlimited", "failed"}:
         await callback_query.answer(_t(language, "payment_processing"))
 
-    if action in {"success", "success_ultra"}:
-        if len(query) < 3:
-            return await callback_query.answer(_t(language, "months_data_missing"), show_alert=True)
-        try:
-            months = int(query[2])
-            if months < 1:
-                raise ValueError
-        except (TypeError, ValueError):
-            return await callback_query.answer(_t(language, "invalid_months"), show_alert=True)
-
-        target_language = await _payment_language(get_user.id)
-        is_ultra = action == "success_ultra"
-        selected_tier = _normalise_tier(PAYMENT_TIER.get(get_user.id, "ultra" if is_ultra else "premium"))
-        invoice_tier = "ultra" if selected_tier in {"ultra", "upgrade"} else "premium"
-        promo = PAYMENT_PROMO.get(get_user.id)
-        invoice_amount = await _amount_for(selected_tier, months, promo)
-        extra_days = _promo_extra_days(promo)
-        buttons = [[InlineKeyboardButton(_t(target_language, "btn_create_userbot"), callback_data="buat_ubot")]]
-        try:
-            if is_ultra:
-                await bot.send_message(
-                    get_user.id,
-                    _t(target_language, "payment_ultra_success", months=months),
-                    reply_markup=InlineKeyboardMarkup(buttons),
-                )
-            else:
-                await bot.send_message(
-                    get_user.id,
-                    _t(target_language, "payment_premium_success"),
-                    reply_markup=InlineKeyboardMarkup(buttons),
-                )
-        except Exception:
-            pass
-
-        now = datetime.now(pytz_timezone("Asia/Jakarta"))
-        expired = now + relativedelta(months=months, days=extra_days)
-        await set_expired_date(get_user.id, expired)
-
-        if is_ultra:
-            await add_to_vars(client.me.id, "ULTRA_PREM", get_user.id)
-            await remove_from_vars(client.me.id, "PREM_USERS", get_user.id)
-            invoice_id = await create_owner_invoice(
-                get_user.id,
-                invoice_tier,
-                months,
-                invoice_amount,
-                callback_query.from_user.id,
-                status="paid",
-            )
-            await add_owner_audit(
-                callback_query.from_user.id,
-                "payment_approved",
-                get_user.id,
-                {"tier": selected_tier, "months": months, "extra_days": extra_days, "promo": promo or {}, "invoice_id": invoice_id},
-            )
-            PAYMENT_TIER.pop(get_user.id, None)
-            PAYMENT_MONTH.pop(get_user.id, None)
-            PAYMENT_PROMO.pop(get_user.id, None)
-            return await _edit_payment_message(
-                callback_query,
-                _t(language, "owner_confirmed_ultra", name=f"{get_user.first_name} {get_user.last_name or ''}".strip(), months=months),
-            )
-
-        await add_to_vars(client.me.id, "PREM_USERS", get_user.id)
-        await remove_from_vars(client.me.id, "ULTRA_PREM", get_user.id)
-        invoice_id = await create_owner_invoice(
-            get_user.id,
-            invoice_tier,
-            months,
-            invoice_amount,
-            callback_query.from_user.id,
-            status="paid",
+    if action in {"success", "success_ultra", "success_unlimited"}:
+        tier = (
+            "ultra" if action == "success_ultra"
+            else _normalise_tier(query[2]) if action == "success_unlimited" and len(query) > 2
+            else _normalise_tier(PAYMENT_TIER.get(get_user.id, "premium"))
         )
-        await add_owner_audit(
-            callback_query.from_user.id,
-            "payment_approved",
-            get_user.id,
-            {"tier": selected_tier, "months": months, "extra_days": extra_days, "promo": promo or {}, "invoice_id": invoice_id},
-        )
-        PAYMENT_TIER.pop(get_user.id, None)
-        PAYMENT_MONTH.pop(get_user.id, None)
-        PAYMENT_PROMO.pop(get_user.id, None)
-        return await _edit_payment_message(
-            callback_query,
-            _t(language, "owner_confirmed_premium", name=f"{get_user.first_name} {get_user.last_name or ''}".strip(), months=months),
-        )
+        unlimited = action == "success_unlimited"
+        if unlimited:
+            result = await _approve_manual_receipt(client, callback_query.from_user.id, get_user, tier, unlimited=True)
+        else:
+            if len(query) < 3:
+                return await callback_query.answer(_t(language, "months_data_missing"), show_alert=True)
+            try:
+                months = int(query[2])
+                if months < 1 or months > 1200:
+                    raise ValueError
+            except (TypeError, ValueError):
+                return await callback_query.answer("Durasi harus 1 sampai 1.200 bulan.", show_alert=True)
+            result = await _approve_manual_receipt(client, callback_query.from_user.id, get_user, tier, months=months)
+        return await _edit_payment_message(callback_query, result)
 
     if action == "failed":
         target_language = await _payment_language(get_user.id)
@@ -1086,6 +1125,7 @@ async def _(client, callback_query):
         PAYMENT_TIER.pop(get_user.id, None)
         PAYMENT_MONTH.pop(get_user.id, None)
         PAYMENT_PROMO.pop(get_user.id, None)
+        PAYMENT_AMOUNT.pop(get_user.id, None)
         return await _edit_payment_message(
             callback_query,
             f"""

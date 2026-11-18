@@ -219,7 +219,8 @@ class PY:
             user = message.from_user
             user_id = user.id if user else client.me.id
             if (
-                OWNER_ID not in {client.me.id, user_id}
+                not is_owner(client.me.id)
+                and not is_owner(user_id)
                 and client.me.id not in admin_id
                 and user_id not in admin_id
                 and client.me.id not in ultra_users
@@ -254,11 +255,15 @@ class PY:
                     [InlineKeyboardButton("👤 ᴅᴀᴘᴀᴛᴋᴀɴ ᴘʀᴏғɪʟ 👤", callback_data=f"profil {message.from_user.id}"),
                     InlineKeyboardButton("🗯 ᴊᴀᴡᴀʙ ᴘᴇsᴀɴ 🗯", callback_data=f"jawab_pesan {message.from_user.id}")],
                 ]
-                await bot.send_message(
-                    OWNER_ID,
-                    formatted_text,
-                    reply_markup=InlineKeyboardMarkup(buttons),
-                )
+                for owner_id in OWNER_IDS:
+                    try:
+                        await bot.send_message(
+                            owner_id,
+                            formatted_text,
+                            reply_markup=InlineKeyboardMarkup(buttons),
+                        )
+                    except Exception:
+                        continue
             return await func(client, message)
 
         return function

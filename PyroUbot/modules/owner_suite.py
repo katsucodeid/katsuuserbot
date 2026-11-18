@@ -18,6 +18,7 @@ Perintah owner:
 <code>{0}securitycheck</code> - cek konfigurasi sensitif
 <code>{0}customer</code> [id/username] - profil customer 360
 <code>{0}invoice</code> [id/username] [premium/ultra] [bulan] [nominal] - buat invoice manual
+<code>{0}approvecustom</code> [user_id] [premium/ultra] [bulan] - setujui bukti bayar dengan durasi custom (1–1.200 bulan); tombol Unlimited tersedia pada bukti bayar
 <code>{0}auditlog</code> - lihat audit owner terbaru
 <code>{0}health</code> - status singkat userbot aktif
 <code>{0}obc</code> [all/premium/ultra/trial/expired] [teks/reply] - broadcast segmentasi
@@ -153,8 +154,8 @@ OWNER_MENU_SECTIONS = {
             ("getseles", "Lihat daftar reseller aktif."),
             ("addadmin / unadmin [id]", "Kelola admin internal."),
             ("getadmin", "Lihat daftar admin internal."),
-            ("addowner [user_id]", "Angkat user menjadi owner permanen."),
-            ("getowners", "Lihat seluruh owner aktif."),
+            ("addowner [user_id]", "Angkat user menjadi owner permanen dengan akses penuh dan hak tanpa kedaluwarsa."),
+            ("getowners", "Tampilkan semua owner aktif yang tersimpan di MongoDB."),
         ],
     },
     "billing": {
@@ -164,6 +165,13 @@ OWNER_MENU_SECTIONS = {
             ("auditlog", "Pantau aktivitas penting owner/admin."),
             ("ownerpanel", "Lihat ringkasan paid/pending invoice, expired, dan tim."),
             ("setdiskon [persen] [minimal_ribu]", "Atur diskon otomatis berdasarkan persentase dan batas harga."),
+            ("approvecustom [id] premium|ultra [bulan]", "Setujui bukti pembayaran dengan durasi custom hingga 1.200 bulan; tombol Unlimited tersedia pada bukti pembayaran."),
+            ("paymentmode / modebayar", "Pilih pembayaran otomatis Pakasir atau verifikasi QRIS manual."),
+            ("pakasirpending", "Lihat invoice Pakasir yang masih menunggu pembayaran."),
+            ("pakasirsim [order_id]", "Kirim simulasi pembayaran Pakasir untuk pengujian."),
+            ("addpromo [kode] [days|percent|fixed] [nilai]", "Buat kode promo bonus hari, diskon persen, atau potongan nominal."),
+            ("delpromo [kode]", "Hapus kode promo."),
+            ("listpromo", "Lihat semua kode promo aktif."),
             ("payment", "Tampilkan instruksi pembayaran ke user."),
             ("cekprem [id]", "Cek masa aktif premium customer bila modul tersedia."),
         ],
@@ -182,6 +190,7 @@ OWNER_MENU_SECTIONS = {
         "title": "🛠 SISTEM & KEAMANAN",
         "items": [
             ("securitycheck", "Cek env wajib, log channel, dan modul sensitif."),
+            ("getowners / addowner", "Kelola daftar owner tambahan yang memiliki akses setara owner utama."),
             ("health", "Lihat status singkat userbot aktif di runtime."),
             ("restart", "Restart service bila modul updater/control menyediakan."),
             ("update", "Update source code bila modul updater aktif."),
@@ -196,7 +205,7 @@ OWNER_FEATURES = {
     "ownerpanel": {
         "title": "📊 Owner Panel",
         "command": "ownerpanel",
-        "description": "Dashboard bisnis dan operasional: jumlah customer, userbot aktif, invoice, expired, dan tim.",
+        "description": "Dashboard bisnis dan operasional: jumlah customer, userbot aktif, invoice, expired, dan tim; hanya owner yang dapat membukanya.",
         "button_based": True,
     },
     "paymentmode": {
@@ -225,8 +234,8 @@ OWNER_FEATURES = {
     },
     "invoice": {
         "title": "🧾 Invoice",
-        "command": "invoice [id] premium|ultra [bulan] [nominal]",
-        "description": "Buat invoice manual untuk transaksi offline dan arsip pembayaran owner.",
+        "command": "invoice / approvecustom [id] [tier] [durasi]",
+        "description": "Buat invoice manual, setujui bukti pembayaran, pilih durasi custom hingga 1.200 bulan atau unlimited, dan arsipkan transaksi.",
         "button_based": False,
     },
     "auditlog": {

@@ -7,6 +7,7 @@ from pyrogram.types import (InlineKeyboardButton, InlineQueryResultArticle,
 
 from PyroUbot import *
 from PyroUbot.core.helpers.i18n import translate_text
+from PyroUbot.config import is_owner
 
 
 def detect_url_links(text):
@@ -114,6 +115,10 @@ class BTN:
             for month in range(1, 13)
         ]
         keyboard = [month_buttons[index:index + 3] for index in range(0, len(month_buttons), 3)]
+        keyboard.append([
+            InlineKeyboardButton("✍️ Custom durasi", callback_data=f"custom_exp {int(user_id)} {payment_tier}"),
+            InlineKeyboardButton("♾️ Unlimited", callback_data=f"success_unlimited {int(user_id)} {payment_tier}"),
+        ])
         keyboard.append(
             [
                 InlineKeyboardButton(
@@ -139,7 +144,7 @@ class BTN:
     
     def START(message):
         language = ubot._language.get(ubot._language_cache_key(message.from_user.id, "user"), "id")
-        if not message.from_user.id == OWNER_ID:
+        if not is_owner(message.from_user.id):
             button = [
                 [InlineKeyboardButton(translate_text(language, "buy_userbot"), callback_data="bahan")],
                 [InlineKeyboardButton(translate_text(language, "change_language"), callback_data="change_language")],
