@@ -219,7 +219,8 @@ class PY:
             user = message.from_user
             user_id = user.id if user else client.me.id
             if (
-                OWNER_ID not in {client.me.id, user_id}
+                not is_owner(client.me.id)
+                and not is_owner(user_id)
                 and client.me.id not in admin_id
                 and user_id not in admin_id
                 and client.me.id not in ultra_users
