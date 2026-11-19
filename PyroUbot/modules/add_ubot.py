@@ -288,160 +288,202 @@ async def _(client, callback_query):
 async def _(client, callback_query):
     user_id = callback_query.from_user.id
     language = await _user_language(user_id)
-    await callback_query.message.delete()
-    try:
-        phone = await bot.ask(
-            user_id,
-            f"<b>{_t(language, 'userbot_phone_prompt')}</b>\n\n<b>{_t(language, 'userbot_cancel_hint')}</b>",
-            timeout=300,
-        )
-    except asyncio.TimeoutError:
-        return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
-    if await is_cancel(callback_query, phone.text, language):
-        return
-    phone_number = phone.text
-    new_client = Ubot(
-        name=str(callback_query.id),
-        api_id=API_ID,
-        api_hash=API_HASH,
-        in_memory=False,
-    )
-    get_otp = await bot.send_message(user_id, f"<blockquote><b>{_t(language, 'userbot_sending_otp')}</b></blockquote>")
-    await new_client.connect()
-    try:
-        code = await new_client.send_code(phone_number.strip())
-    except ApiIdInvalid:
-        await get_otp.delete()
-        return await bot.send_message(user_id, _t(language, "userbot_api_invalid"))
-    except PhoneNumberInvalid:
-        await get_otp.delete()
-        return await bot.send_message(user_id, _t(language, "userbot_phone_invalid"))
-    except PhoneNumberFlood:
-        await get_otp.delete()
-        return await bot.send_message(user_id, _t(language, "userbot_phone_flood"))
-    except PhoneNumberBanned:
-        await get_otp.delete()
-        return await bot.send_message(user_id, _t(language, "userbot_phone_banned"))
-    except PhoneNumberUnoccupied:
-        await get_otp.delete()
-        return await bot.send_message(user_id, _t(language, "userbot_phone_unoccupied"))
-    except Exception as error:
-        await get_otp.delete()
-        return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
-    try:
-        sent_code = {
-            SentCodeType.APP: f'<a href=tg://openmessage?user_id=777000>{_t(language, "userbot_otp_app")}</a>',
-            SentCodeType.SMS: _t(language, "userbot_otp_sms"),
-            SentCodeType.CALL: _t(language, "userbot_otp_call"),
-            SentCodeType.FLASH_CALL: _t(language, "userbot_otp_flash_call"),
-            SentCodeType.FRAGMENT_SMS: _t(language, "userbot_otp_fragment"),
-            SentCodeType.EMAIL_CODE: _t(language, "userbot_otp_email"),
-        }
-        await get_otp.delete()
-        otp = await bot.ask(
-            user_id,
-            _t(language, "userbot_otp_prompt"),
-            timeout=300,
-        )
-    except asyncio.TimeoutError:
-        return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
-    if await is_cancel(callback_query, otp.text, language):
-        return
-    otp_code = otp.text
-    try:
-        await new_client.sign_in(
-            phone_number.strip(),
-            code.phone_code_hash,
-            phone_code=" ".join(str(otp_code)),
-        )
-    except PhoneCodeInvalid:
-        return await bot.send_message(user_id, _t(language, "userbot_code_invalid"))
-    except PhoneCodeExpired:
-        return await bot.send_message(user_id, _t(language, "userbot_code_expired"))
-    except BadRequest as error:
-        return await bot.send_message(user_id, _t(language, "userbot_error", error=error))
-    except SessionPasswordNeeded:
+    new_client = None
+    bot_msg = None
+    phase = "meminta nomor telepon"
+    started = False
+
+    async def cleanup_client():
+        nonlocal started
+        if new_client is None:
+            return
         try:
-            two_step_code = await bot.ask(
+            if new_client in ubot._ubot:
+                ubot._ubot.remove(new_client)
+        except Exception:
+            pass
+        try:
+            if new_client.me and new_client.me.id in ubot._get_my_id:
+                ubot._get_my_id.remove(new_client.me.id)
+        except Exception:
+            pass
+        try:
+            if started:
+                await new_client.stop()
+            else:
+                await new_client.disconnect()
+        except Exception:
+            pass
+        started = False
+
+    try:
+        await callback_query.message.delete()
+        try:
+            phone = await bot.ask(
                 user_id,
-                _t(language, "userbot_two_step_prompt"),
+                f"<b>{_t(language, 'userbot_phone_prompt')}</b>\n\n<b>{_t(language, 'userbot_cancel_hint')}</b>",
                 timeout=300,
             )
         except asyncio.TimeoutError:
             return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
-        if await is_cancel(callback_query, two_step_code.text, language):
+        if await is_cancel(callback_query, phone.text, language):
             return
-        new_code = two_step_code.text
-        try:
-            await new_client.check_password(new_code)
-        except Exception:
-            return await bot.send_message(user_id, _t(language, "userbot_password_invalid"))
-    session_string = await new_client.export_session_string()
-    await new_client.disconnect()
-    new_client.storage.session_string = session_string
-    new_client.in_memory = False
-    bot_msg = await bot.send_message(
-        user_id,
-        _t(language, "userbot_processing"),
-        disable_web_page_preview=True,
-    )
-    await new_client.start()
-    if not user_id == new_client.me.id:
-        ubot._ubot.remove(new_client)
-        return await bot_msg.edit(
-            _t(language, "userbot_wrong_account")
-        )
-    await add_ubot(
-        user_id=int(new_client.me.id),
-        api_id=API_ID,
-        api_hash=API_HASH,
-        session_string=session_string,
-    )
-    
-    for mod in loadModule():
-        importlib.reload(importlib.import_module(f"PyroUbot.modules.{mod}"))
-    SH = await ubot.get_prefix(new_client.me.id)
-    buttons = [
-            [InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")],
-        ]
-    text_done = _t(
-        language,
-        "userbot_activated",
-        name=f"{new_client.me.first_name} {new_client.me.last_name or ''}".strip(),
-        user_id=new_client.me.id,
-        prefix=" ".join(SH),
-    )
-    await bot_msg.edit(text_done, disable_web_page_preview=True,
-            reply_markup=InlineKeyboardMarkup(buttons))
-    await bash("rm -rf *session*")
-    await install_my_peer(new_client)
-    for channel_username in ("@MasterRooms", "@NovusSociety"):
-        try:
-            await new_client.join_chat(channel_username)
-        except UserAlreadyParticipant:
-            pass
-        except Exception:
-            pass
+        phone_number = phone.text.strip()
+        if not phone_number.startswith("+") or not phone_number[1:].isdigit():
+            return await bot.send_message(user_id, _t(language, "userbot_phone_invalid"))
 
-    return await bot.send_message(
-        LOGS_MAKER_UBOT,
-        f"""
-<b>⌬ ᴜsᴇʀʙᴏᴛ ᴅɪᴀᴋᴛɪғᴋᴀɴ</b>
-<b> ├ ᴀᴋᴜɴ:</b> <a href=tg://user?id={new_client.me.id}>{new_client.me.first_name} {new_client.me.last_name or ''}</a> 
-<b> ╰ ɪᴅ:</b> <code>{new_client.me.id}</code>
-""",
-        reply_markup=InlineKeyboardMarkup(
-            [
-                [
-                    InlineKeyboardButton(
-                        "⦪ ᴄᴇᴋ ᴍᴀsᴀ ᴀᴋᴛɪғ ⦫",
-                        callback_data=f"cek_masa_aktif {new_client.me.id}",
-                    )
-                ],
-            ]
-        ),
-        disable_web_page_preview=True,
-)
+        new_client = Ubot(
+            name=str(user_id),
+            api_id=API_ID,
+            api_hash=API_HASH,
+            in_memory=False,
+        )
+        phase = "menghubungkan ke Telegram"
+        bot_msg = await bot.send_message(
+            user_id,
+            f"<blockquote><b>{_t(language, 'userbot_sending_otp')}</b></blockquote>",
+        )
+        await new_client.connect()
+
+        phase = "mengirim kode verifikasi"
+        code = await new_client.send_code(phone_number)
+        await bot_msg.delete()
+        try:
+            otp = await bot.ask(user_id, _t(language, "userbot_otp_prompt"), timeout=300)
+        except asyncio.TimeoutError:
+            await cleanup_client()
+            return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
+        if await is_cancel(callback_query, otp.text, language):
+            await cleanup_client()
+            return
+
+        phase = "memverifikasi kode"
+        try:
+            await new_client.sign_in(
+                phone_number,
+                code.phone_code_hash,
+                phone_code=" ".join(str(otp.text.strip())),
+            )
+        except SessionPasswordNeeded:
+            phase = "memverifikasi kata sandi dua langkah"
+            try:
+                two_step_code = await bot.ask(
+                    user_id,
+                    _t(language, "userbot_two_step_prompt"),
+                    timeout=300,
+                )
+            except asyncio.TimeoutError:
+                await cleanup_client()
+                return await bot.send_message(user_id, f"<blockquote>{_t(language, 'userbot_auto_cancel')}</blockquote>")
+            if await is_cancel(callback_query, two_step_code.text, language):
+                await cleanup_client()
+                return
+            await new_client.check_password(two_step_code.text)
+
+        phase = "menyiapkan sesi"
+        session_string = await new_client.export_session_string()
+        await new_client.disconnect()
+        new_client.storage.session_string = session_string
+        new_client.in_memory = False
+
+        bot_msg = await bot.send_message(
+            user_id,
+            f"<blockquote><b>{_t(language, 'userbot_processing')}</b>\n\nTahap: mengaktifkan akun Telegram…</blockquote>",
+            disable_web_page_preview=True,
+        )
+        phase = "mengaktifkan userbot"
+        await new_client.start()
+        started = True
+
+        if not new_client.me or user_id != new_client.me.id:
+            await cleanup_client()
+            return await bot_msg.edit(_t(language, "userbot_wrong_account"))
+
+        phase = "menyimpan data userbot"
+        await add_ubot(
+            user_id=int(new_client.me.id),
+            api_id=API_ID,
+            api_hash=API_HASH,
+            session_string=session_string,
+        )
+
+        phase = "memuat modul userbot"
+        reload_errors = []
+        for mod in loadModule():
+            try:
+                importlib.reload(importlib.import_module(f"PyroUbot.modules.{mod}"))
+            except Exception as module_error:
+                reload_errors.append(f"{mod}: {type(module_error).__name__}: {module_error}")
+                print(f"[USERBOT MODULE RELOAD ERROR] {reload_errors[-1]}")
+
+        SH = await ubot.get_prefix(new_client.me.id)
+        buttons = [[InlineKeyboardButton(_t(language, "btn_back"), callback_data=f"home {user_id}")]]
+        text_done = _t(
+            language,
+            "userbot_activated",
+            name=f"{new_client.me.first_name} {new_client.me.last_name or ''}".strip(),
+            user_id=new_client.me.id,
+            prefix=" ".join(SH),
+        )
+        if reload_errors:
+            text_done += "\n\n⚠️ Userbot aktif, tetapi sebagian modul gagal dimuat. Periksa log server."
+        await bot_msg.edit(
+            text_done,
+            disable_web_page_preview=True,
+            reply_markup=InlineKeyboardMarkup(buttons),
+        )
+
+        try:
+            await install_my_peer(new_client)
+        except Exception as peer_error:
+            print(f"[USERBOT PEER INSTALL ERROR] {type(peer_error).__name__}: {peer_error}")
+        for channel_username in ("@MasterRooms", "@NovusSociety"):
+            try:
+                await new_client.join_chat(channel_username)
+            except UserAlreadyParticipant:
+                pass
+            except Exception as join_error:
+                print(f"[USERBOT OPTIONAL JOIN ERROR] {channel_username}: {join_error}")
+
+        try:
+            await bot.send_message(
+                LOGS_MAKER_UBOT,
+                f"<b>⌬ USERBOT DIAKTIFKAN</b>\n<b>Akun:</b> <a href=tg://user?id={new_client.me.id}>{new_client.me.first_name} {new_client.me.last_name or ''}</a>\n<b>ID:</b> <code>{new_client.me.id}</code>",
+                reply_markup=InlineKeyboardMarkup([[
+                    InlineKeyboardButton("Cek masa aktif", callback_data=f"cek_masa_aktif {new_client.me.id}")
+                ]]),
+                disable_web_page_preview=True,
+            )
+        except Exception as log_error:
+            print(f"[USERBOT LOG NOTIFICATION ERROR] {type(log_error).__name__}: {log_error}")
+
+    except (ApiIdInvalid, PhoneNumberInvalid, PhoneNumberFlood, PhoneNumberBanned, PhoneNumberUnoccupied) as error:
+        await cleanup_client()
+        message_text = _t(language, "userbot_error", error=error)
+        if bot_msg:
+            try:
+                await bot_msg.edit(message_text)
+            except Exception:
+                await bot.send_message(user_id, message_text)
+        else:
+            await bot.send_message(user_id, message_text)
+    except Exception as error:
+        print(f"[USERBOT CREATE FAILED] user={user_id} phase={phase} error={type(error).__name__}: {error}")
+        await cleanup_client()
+        error_text = (
+            f"❌ <b>Pembuatan userbot gagal.</b>\n"
+            f"<b>Tahap:</b> {phase}\n"
+            f"<b>Kesalahan:</b> <code>{type(error).__name__}</code>\n\n"
+            "Silakan coba lagi. Jika masalah berulang, kirimkan log server kepada owner."
+        )
+        if bot_msg:
+            try:
+                await bot_msg.edit(error_text, disable_web_page_preview=True)
+            except Exception:
+                await bot.send_message(user_id, error_text, disable_web_page_preview=True)
+        else:
+            await bot.send_message(user_id, error_text, disable_web_page_preview=True)
+
 
 async def is_cancel(callback_query, text, language="id"):
     if text.startswith("/cancel"):
