@@ -137,6 +137,9 @@ FOLLOW_UPS = {
     "clarify": r"^(maksudnya|gimana|bagaimana|contohnya|yang mana|misalnya|hah|maksudmu apa)\??$",
     "advice": r"^(terus gimana|jadi gimana|aku harus apa|solusinya|ada saran|menurutmu gimana)\??$",
     "repeat": r"^(apa|apaan|yang tadi|ulang|ulang dong|bisa jelaskan lagi)\??$",
+    "dont_know": r"^(gatau|nggak tahu|gak tahu|tidak tahu|entahlah|bingung|aku bingung)[.! ]*$",
+    "new_topic": r"^(ganti topik|topik lain|bahas yang lain|lupakan yang tadi|skip dulu)[.! ]*$",
+    "no": r"^(nggak|enggak|gak|tidak|bukan|belum|kurang tepat)[.! ]*$",
 }
 
 HELP_TEXT = (
@@ -216,7 +219,7 @@ def _topic_reply(prompt, history):
         return follow_up, history.get("topic", "obrolan")
 
     previous = history.get("last_prompt", "")
-    if previous and re.match(r"^(soalnya|karena|tapi|padahal|akhirnya|ternyata|kemudian|jujur|sebenarnya|masalahnya|habis itu)\\b", text):
+    if previous and re.match(r"^(soalnya|karena|tapi|padahal|akhirnya|ternyata|kemudian|jujur|sebenarnya|masalahnya|habis itu)\b", text):
         return (
             f"Oh, jadi ini masih nyambung dengan cerita tadi tentang “{_safe(previous, 90)}”. "
             f"Aku menangkap tambahan ceritamu: “{_safe(prompt, 110)}”. "
@@ -226,6 +229,12 @@ def _topic_reply(prompt, history):
     for pattern, replies in INTENTS:
         if re.search(pattern, text):
             return random.choice(replies), "topik"
+
+    if previous and re.search(r"\b(dia|mereka|orang itu|hal itu|masalah itu|kejadian itu|yang tadi|sebelumnya|maksudku)\b", text):
+        return (
+            f"Kalau yang kamu maksud adalah cerita sebelumnya tentang “{_safe(previous, 100)}”, "
+            f"aku mengikuti konteksnya. Bisa jelaskan bagian tentang “{_safe(prompt, 90)}” yang ingin kamu bahas lebih jauh?"
+        ), history.get("topic", "obrolan")
 
     if text.endswith("?") or re.match(r"^(apa|siapa|kapan|dimana|di mana|bagaimana|gimana|bolehkah|bisakah|apakah)\b", text):
         return (
