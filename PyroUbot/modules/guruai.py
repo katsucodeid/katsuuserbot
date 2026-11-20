@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Guru AI alias</b>
 • <code>{0}guruai [pesan]</code>
 
-Perintah .guruai [pesan]. Alias percakapan lokal Katsu untuk tanya jawab umum.
+Alias percakapan lokal Katsu untuk tanya jawab umum.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
