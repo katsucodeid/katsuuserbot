@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Lumin AI alias</b>
 • <code>{0}lumin [pesan]</code>
 
-Perintah .lumin [pesan]. Alias percakapan lokal Katsu; tidak memakai API LuminAI.
+Alias percakapan lokal Katsu; tidak memakai API LuminAI.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
