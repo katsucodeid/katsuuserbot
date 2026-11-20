@@ -1,43 +1,59 @@
+from html import escape
+
+import aiohttp
+
 from PyroUbot import *
-import random
-import requests
-from pyrogram.enums import ChatAction, ParseMode
-from pyrogram import filters
-from pyrogram.types import Message
+
 
 __MODULE__ = "ᴋᴏᴅᴇ ᴘᴏs"
 __HELP__ = """
-<blockquote><b>Bantuan Untuk kode pos desa
+<blockquote><b>Pencarian Kode Pos Indonesia</b>
+Perintah: <code>{0}kdps [nama desa/kecamatan/kota]</code>
+Contoh: <code>{0}kdps Danasari</code>
 
-perintah : <code>{0}kdps</code>
-    dapat membantu melihat code pos suatu desa</b></blockquote>
+Sumber data: API kodepos open-source, tanpa API key.
+</blockquote>
 """
 
 
 @PY.UBOT("kdps")
 @PY.TOP_CMD
-async def chat_gpt(client, message):
+async def search_postal_code(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Contoh: <code>.kdps Sukarasa Bandung</code>"
+        )
+
+    query = " ".join(message.command[1:]).strip()
+    status = await message.reply_text("📮 Sedang mencari kode pos...")
     try:
-        await client.send_chat_action(message.chat.id, ChatAction.TYPING)
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(
+                "https://kodepos.vercel.app/search/",
+                params={"q": query[:120]},
+            ) as response:
+                response.raise_for_status()
+                payload = await response.json()
 
-        if len(message.command) < 2:
-            await message.reply_text(
-                "<emoji id=5019523782004441717>❌</emoji>mohon gunakan format\ncontoh : .kdps nama desa"
+        results = payload.get("data") or []
+        if not results:
+            return await status.edit_text(
+                f"Kode pos untuk <b>{escape(query)}</b> tidak ditemukan."
             )
-        else:
-            prs = await message.reply_text(f"<emoji id=5319230516929502602>🔍</emoji>mencari....")
-            a = message.text.split(' ', 1)[1]
-            response = requests.get(f'https://api.botcahx.eu.org/api/search/kodepos?query={a}&apikey=Boyy')
 
-            try:
-                if "result" in response.json():
-                    x = response.json()["result"]                  
-                    await prs.edit(
-                      f"<blockquote>{x}</blockquote>"
-                    )
-                else:
-                    await message.reply_text("No 'results' key found in the response.")
-            except KeyError:
-                await message.reply_text("Error accessing the response.")
-    except Exception as e:
-        await message.reply_text(f"{e}")
+        lines = [f"📮 <b>HASIL KODE POS: {escape(query)}</b>"]
+        for item in results[:8]:
+            lines.append(
+                f"\n<b>{escape(str(item.get('village', '')))}</b> — <code>{escape(str(item.get('code', '')))}</code>\n"
+                f"{escape(str(item.get('district', '')))}, "
+                f"{escape(str(item.get('regency', '')))}, "
+                f"{escape(str(item.get('province', '')))}"
+            )
+        lines.append("\n<i>Sumber: Kode Pos Open API · data dapat memiliki beberapa desa bernama sama.</i>")
+        await status.edit_text("\n".join(lines), disable_web_page_preview=True)
+
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Pencarian kode pos gagal: <code>{escape(str(error)[:300])}</code>"
+        )
