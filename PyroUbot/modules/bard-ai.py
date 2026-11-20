@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Bard AI alias</b>
 • <code>{0}bard [pesan]</code>
 
-Perintah .bard [pesan]. Alias percakapan lokal Katsu; tidak terhubung ke Google Bard/Gemini.
+Alias percakapan lokal Katsu; tidak terhubung ke Google Bard/Gemini.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
