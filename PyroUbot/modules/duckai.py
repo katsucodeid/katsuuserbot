@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Duck AI alias</b>
 • <code>{0}duckai [pesan]</code>
 
-Perintah .duckai [pesan]. Alias percakapan lokal Katsu; tidak memakai API Duck AI.
+Alias percakapan lokal Katsu; tidak memakai API Duck AI.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
