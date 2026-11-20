@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Bing Chat alias</b>
 • <code>{0}bing [pesan]</code>
 
-Perintah .bing [pesan]. Alias percakapan lokal Katsu; tidak menjalankan pencarian Bing atau mengambil berita langsung.
+Alias percakapan lokal Katsu; tidak menjalankan pencarian Bing atau mengambil berita langsung.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
