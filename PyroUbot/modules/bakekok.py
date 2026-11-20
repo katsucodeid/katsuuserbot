@@ -21,7 +21,7 @@ Pastikan akun userbot Anda telah bergabung ke channel/group target.
 async def bakekok_command(client, message):
     """
     Menyalin semua media dari chat target ke chat saat ini.
-    Menggunakan metode download-upload untuk bypass forward restrictions.
+    Menghormati perlindungan konten dan melewati pesan yang dilindungi.
     """
     ggl = await EMO.GAGAL(client)
     sks = await EMO.BERHASIL(client)
@@ -40,7 +40,7 @@ async def bakekok_command(client, message):
 
     # Beri pesan status awal
     try:
-        status_msg = await message.edit(f"{prs} Memulai proses menyalin media dari <code>{target_chat_id}</code>...\n\nMetode: <b>Download & Upload</b> (Untuk bypass restriksi).\nIni akan jauh lebih lambat.")
+        status_msg = await message.edit(f"{prs} Memulai proses menyalin media dari <code>{target_chat_id}</code>...\n\nMetode: <b>Download & Upload</b> untuk media yang tidak dilindungi.\nPesan dengan proteksi konten akan dilewati.")
     except Exception as e:
         await message.edit(f"{ggl} **Error:** Tidak dapat mengakses chat. Pastikan ID/username benar dan userbot Anda telah bergabung.\n\n<code>{e}</code>")
         return
@@ -52,6 +52,8 @@ async def bakekok_command(client, message):
         # Iterasi melalui seluruh riwayat chat dari target
         async for msg in client.get_chat_history(target_chat_id):
             total_checked += 1
+            if getattr(msg, "has_protected_content", False) or getattr(getattr(msg, "chat", None), "has_protected_content", False):
+                continue
             caption = msg.caption or None
             
             # Cek media dan gunakan metode download-upload
