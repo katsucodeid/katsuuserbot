@@ -1,81 +1,71 @@
-from base64 import b64decode as kc
-from random import choice
+import ipaddress
+from html import escape
 
-import requests
-from pyrogram import filters
-
+import aiohttp
 
 from PyroUbot import *
 
-__MODULE__ = "ᴄᴇᴋ ɪᴘ ᴀᴅʀᴇss"
-__HELP__ = """
-<blockquote><b>Bantuan Untuk Cek IP Adress</b>
 
-Perintah: <code>{0}ipaddress</code> [IP ADDRESS]
-Penjelasan: untuk mendapatkan alamat IP dari ip adress yang diberikan</blockquote></b>
+__MODULE__ = "ᴄᴇᴋ ɪᴘ ᴀᴅᴅʀᴇss"
+__HELP__ = """
+<blockquote><b>Cek IP Address</b>
+Perintah: <code>{0}ipaddress [alamat IP]</code>
+Menggunakan ipwho.is HTTPS tanpa API key.
+</blockquote>
 """
+
 
 @PY.UBOT("ipaddress")
 @PY.TOP_CMD
-async def hacker_lacak_target(client, message):
-    apikey = kc("M0QwN0UyRUFBRjU1OTQwQUY0NDczNEMzRjJBQzdDMUE=").decode("utf-8")
-    ran = await message.reply_text("<code>Processing</code>")
-    ipddres = message.text.split(None, 1)[1] if len(message.command) != 1 else None
-    if not ipddres:
-        await ran.edit_text(
-            "Example: <code>+ipaddress your ip address here : 1592.401.xxx</code>"
+async def ip_lookup(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Contoh: <code>.ipaddress 8.8.8.8</code>"
         )
-        return
 
-    if not apikey:
-        await ran.edit_text("Missing apikey ip location")
-        return
+    raw_ip = message.command[1].strip()
+    try:
+        address = ipaddress.ip_address(raw_ip)
+    except ValueError:
+        return await message.reply_text("❌ Format alamat IP tidak valid.")
 
-    location_link = "https"
-    location_api = "api.ip2location.io"
-    location_key = f"key={apikey}"
-    location_search = f"ip={ipddres}"
-    location_param = (
-        f"{location_link}://{location_api}/?{location_key}&{location_search}"
-    )
-    response = requests.get(location_param)
-    if response.status_code == 200:
-        data_location = response.json()
-        try:
-            location_ip = data_location["ip"]
-            location_code = data_location["country_code"]
-            location_name = data_location["country_name"]
-            location_region = data_location["region_name"]
-            location_city = data_location["city_name"]
-            location_zip = data_location["zip_code"]
-            location_zone = data_location["time_zone"]
-            location_card = data_location["as"]
-        except Exception as e:
-            await ran.edit_text(f"Error request {e}")
-            return
-        if (
-            location_ip
-            and location_code
-            and location_name
-            and location_region
-            and location_city
-            and location_zip
-            and location_zone
-            and location_card
-        ):
-            location_target = ""
-            location_target += f"<b>IP address:</b> {location_ip}\n"
-            location_target += f"<b>Country code:</b> {location_code}\n"
-            location_target += f"<b>Country name:</b> {location_name}\n"
-            location_target += f"<b>Region name:</b> {location_region}\n"
-            location_target += f"<b>City name:</b> {location_city}\n"
-            location_target += f"<b>Zip code:</b> {location_zip}\n"
-            location_target += f"<b>Time Zone:</b> {location_zone}\n"
-            location_target += f"<b>Data card:</b> {location_card}\n"
-            await ran.edit_text(location_target)
-        else:
-            await ran.edit_text("Not data ip address")
-    else:
-        await ran.edit_text(
-            "Sorry, there was an error processing your request. Please try again later"
+    if not address.is_global:
+        return await message.reply_text("❌ Hanya alamat IP publik yang dapat diperiksa.")
+
+    status = await message.reply_text("🌐 Sedang memeriksa informasi IP...")
+    try:
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(f"https://ipwho.is/{address}") as response:
+                response.raise_for_status()
+                data = await response.json()
+
+        if not data.get("success"):
+            raise RuntimeError(data.get("message") or "Informasi IP tidak tersedia.")
+
+        timezone = data.get("timezone") or {}
+        connection = data.get("connection") or {}
+        fields = (
+            ("IP", data.get("ip")),
+            ("Negara", data.get("country")),
+            ("Kode negara", data.get("country_code")),
+            ("Wilayah", data.get("region")),
+            ("Kota", data.get("city")),
+            ("Kode pos", data.get("postal")),
+            ("Zona waktu", timezone.get("id")),
+            ("ISP", connection.get("isp")),
+            ("Organisasi", connection.get("org")),
+            ("ASN", connection.get("asn")),
+        )
+        lines = ["🌐 <b>HASIL CEK IP ADDRESS</b>"]
+        for label, value in fields:
+            if value:
+                lines.append(f"• {label}: <b>{escape(str(value))}</b>")
+        lines.append("\n<i>Perkiraan lokasi IP bukan alamat rumah dan dapat meleset, terutama pada VPN atau jaringan seluler.</i>")
+        lines.append("<i>Sumber: ipwho.is</i>")
+        await status.edit_text("\n".join(lines), disable_web_page_preview=True)
+
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Gagal memeriksa IP: <code>{escape(str(error)[:300])}</code>"
         )
