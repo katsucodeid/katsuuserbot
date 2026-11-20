@@ -1,76 +1,63 @@
 import asyncio
-import io
 import os
+import tempfile
+from io import BytesIO
 
-import cv2
-import requests
-from pyrogram import raw
+from rembg import new_session, remove
 
 from PyroUbot import *
 
-async def ReTrieveFile(input_file_name):
-    headers = {
-        "X-API-Key": RMBG_API,
-    }
-    files = {
-        "image_file": (input_file_name, open(input_file_name, "rb")),
-    }
-    return requests.post(
-        "https://api.remove.bg/v1.0/removebg",
-        headers=headers,
-        files=files,
-        allow_redirects=True,
-        stream=True,
-    )
 
 __MODULE__ = "ʀᴇᴍᴏᴠᴇʙɢ"
 __HELP__ = """
-<blockquote><b>Bantuan Untuk Remove BG
+<blockquote><b>Remove Background Lokal</b>
+Perintah: <code>{0}rmbg</code> dengan membalas foto.
 
-perintah : <code>{0}rmbg</code> [replay gambarnya]
-    Untuk Menghapus Latar Belakang Gambarr</blockquote></b>
-
+Menghapus latar belakang secara lokal memakai rembg/u2netp. Tidak memerlukan API key.
+Model diunduh sekali saat pertama digunakan dan dipakai ulang dari cache.
+</blockquote>
 """
 
+_SESSION = None
+
+
+def _remove_background(image_bytes):
+    global _SESSION
+    if _SESSION is None:
+        _SESSION = new_session("u2netp")
+    return remove(image_bytes, session=_SESSION, alpha_matting=False)
+
+
 @PY.UBOT("rmbg")
+@PY.TOP_CMD
 async def rbg_cmd(client, message):
-    if RMBG_API is None:
-        return
-    if message.reply_to_message:
-        reply_message = message.reply_to_message
-        xx = await message.reply("<i>ᴍᴇᴍᴘʀᴏsᴇs...</i>")
-        try:
-            if (
-                isinstance(reply_message.media, raw.types.MessageMediaPhoto)
-                or reply_message.media
-            ):
-                downloaded_file_name = await client.download_media(
-                    reply_message, "./downloads/"
-                )
-                await xx.edit("<i>ᴍᴇɴɢʜᴀᴘᴜs ʟᴀᴛᴀʀ ʙᴇʟᴀᴋᴀɴɢ ᴅᴀʀɪ ɢᴀᴍʙᴀʀ ɪɴɪ...</i>")
-                output_file_name = await ReTrieveFile(downloaded_file_name)
-                os.remove(downloaded_file_name)
-            else:
-                await xx.edit("<i>ʙᴀɢᴀɪᴍᴀɴᴀ ᴄᴀʀᴀ ᴍᴇɴɢʜᴀᴘᴜs ʟᴀᴛᴀʀ ʙᴇʟᴀᴋᴀɴɢ ɪɴɪ ?</i>")
-        except Exception as e:
-            await xx.edit(f"{(str(e))}")
-            return
-        contentType = output_file_name.headers.get("content-type")
-        if "image" in contentType:
-            with io.BytesIO(output_file_name.content) as remove_bg_image:
-                remove_bg_image.name = "rbg.png"
-                await client.send_document(
-                    message.chat.id,
-                    document=remove_bg_image,
-                    force_document=True,
-                    reply_to_message_id=message.id,
-                )
-                await xx.delete()
-        else:
-            await xx.edit(
-                "<b>ᴋᴇsᴀʟᴀʜᴀɴ (ᴋᴜɴᴄɪ ᴀᴘɪ ᴛɪᴅᴀᴋ ᴠᴀʟɪᴅ, sᴀʏᴀ ᴋɪʀᴀ ?)</b>\n<i>{}</i>".format(
-                    output_file_name.content.decode("UTF-8")
-                ),
+    reply = message.reply_to_message
+    if not reply or not (reply.photo or (reply.document and (reply.document.mime_type or "").startswith("image/"))):
+        return await message.reply_text("Balas foto atau dokumen gambar dengan perintah <code>.rmbg</code>.")
+
+    status = await message.reply_text("✂️ Menghapus latar belakang secara lokal...")
+    try:
+        with tempfile.TemporaryDirectory(prefix="katsu_rmbg_") as folder:
+            source = await client.download_media(reply, file_name=os.path.join(folder, "input"))
+            if not source:
+                raise RuntimeError("Gambar tidak dapat diunduh dari Telegram.")
+            with open(source, "rb") as file:
+                image_bytes = file.read()
+            result = await asyncio.to_thread(_remove_background, image_bytes)
+            output = BytesIO(result)
+            output.name = "katsu_no_background.png"
+            output.seek(0)
+            await client.send_document(
+                message.chat.id,
+                output,
+                file_name=output.name,
+                force_document=True,
+                caption="✅ <b>Latar belakang berhasil dihapus secara lokal.</b>",
+                reply_to_message_id=message.id,
             )
-    else:
-        return await message.reply("sɪʟᴀʜᴋᴀɴ ʙᴀʟᴀs ᴋᴇ ɢᴀᴍʙᴀʀ")
+        await status.delete()
+    except Exception as error:
+        await status.edit_text(
+            "❌ Penghapusan latar belakang gagal. Pastikan model rembg berhasil diunduh saat pemakaian pertama. "
+            f"Detail: <code>{str(error)[:300]}</code>"
+        )
