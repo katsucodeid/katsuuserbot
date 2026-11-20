@@ -1,4 +1,5 @@
-"""Perintah .cuttly sekarang ditangani oleh modul shortlink.py dan menggunakan
-is.gd tanpa API key. File ini dipertahankan agar jalur modul lama tetap ada.
-"""
+"""Perintah .cuttly dipindahkan ke modul shortlink.py."""
 __MODULE__ = "cuttly_legacy_disabled"
+__HELP__ = """
+<blockquote>Gunakan .cuttly [url]. Perintah ini sekarang memakai layanan is.gd tanpa API key melalui modul shortlink.py.</blockquote>
+"""
