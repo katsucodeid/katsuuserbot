@@ -2,6 +2,7 @@ import asyncio
 import os
 import tempfile
 from io import BytesIO
+from html import escape
 
 import requests
 
