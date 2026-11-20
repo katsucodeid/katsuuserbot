@@ -16,8 +16,13 @@ async def if_sudo(_, client, message):
     if not user or getattr(user, "is_bot", False):
         return False
 
-    # Akses sudo hanya berlaku melalui chat pribadi dengan akun userbot.
-    if not message.chat or message.chat.type != ChatType.PRIVATE:
+    # Sudo berlaku di chat pribadi maupun grup tempat userbot ini menjadi anggota.
+    # Pesan anonim/channel dan akun bot tetap ditolak karena tidak memiliki from_user valid.
+    if not message.chat or message.chat.type not in (
+        ChatType.PRIVATE,
+        ChatType.GROUP,
+        ChatType.SUPERGROUP,
+    ):
         return False
 
     sudo_users = await get_list_from_vars(client.me.id, "SUDO_USER", "ID_NYA") or []
