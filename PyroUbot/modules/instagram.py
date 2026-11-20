@@ -1,193 +1,83 @@
+import asyncio
 import os
-import traceback
+import tempfile
+from urllib.parse import urlparse
 
-import bs4
-import requests
-import wget
-from pyrogram import Client
+from yt_dlp import YoutubeDL
 
 from PyroUbot import *
 
+
 __MODULE__ = "ɪɴsᴛᴀɢʀᴀᴍ"
 __HELP__ = """
- <blockquote><b>Bantuan Untuk Instagram</b>
+<blockquote><b>Instagram downloader</b>
+• <code>{0}ig [link Instagram]</code> — unduh Reel atau video postingan publik.
 
-• <b>Perintah</b> : <code>{0}ig</code> <b>[link]</b>
-• <b>Penjelasan : Downloader Vid Insta</b></blockquote>
-
+Menggunakan yt-dlp lokal tanpa API downloader pihak ketiga.
+Konten privat, terbatas usia, atau yang meminta login mungkin tidak dapat diunduh.
+</blockquote>
 """
 
 
-class TikTokDownloaderAPI:
-    def __init__(self):
-        pass
+def _download_instagram(url, folder):
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 25,
+        "retries": 2,
+        "max_filesize": 50 * 1024 * 1024,
+        "outtmpl": os.path.join(folder, "%(id)s.%(ext)s"),
+        "format": "best[ext=mp4]/best",
+        "merge_output_format": "mp4",
+    }
+    with YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=True)
 
-    def ttscraper(self, url, output_name):
-        ses = requests.Session()
-        i = ses.post("https://ytpp3.com/ttscraper/parse", data={"url": url})
-        if '"message":"success"' in i.text:
-            load = i.json()
-            url_download = load["data"]["nwm_video_url"]
-            get_content = requests.get(url_download)
-            with open(output_name, "wb") as fd:
-                fd.write(get_content.content)
-            return True
-        else:
-            return False
-
-    def downloader(self, url, output_name):
-        """
-        url: tiktok video url
-        output_name: output video (.mp4). Example : video.mp4
-        """
-        ses = requests.Session()
-        server_url = "https://musicaldown.com/"
-        headers = {
-            "Host": "musicaldown.com",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:103.0) Gecko/20100101 Firefox/103.0",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.5",
-            "DNT": "1",
-            "Upgrade-Insecure-Requests": "1",
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "none",
-            "Sec-Fetch-User": "?1",
-            "TE": "trailers",
-        }
-        ses.headers.update(headers)
-        req = ses.get(server_url)
-        data = {}
-        parse = bs4.BeautifulSoup(req.text, "html.parser")
-        get_all_input = parse.findAll("input")
-
-        for i in get_all_input:
-            if i.get("id") == "link_url":
-                data[i.get("name")] = url
-            else:
-                data[i.get("name")] = i.get("value")
-
-        post_url = server_url + "id/download"
-        req_post = ses.post(post_url, data=data, allow_redirects=True)
-        if (
-            req_post.status_code == 302
-            or "This video is currently not available" in req_post.text
-            or "Video is private or removed!" in req_post.text
-        ):
-            print("- video private or remove")
-            return "private/remove"
-        elif "Submitted Url is Invalid, Try Again" in req_post.text:
-            print("- url is invalid")
-            return "url-invalid"
-        get_all_blank = bs4.BeautifulSoup(req_post.text, "html.parser").findAll(
-            "a", attrs={"target": "_blank"}
-        )
-
-        download_link = get_all_blank[0].get("href")
-        get_content = requests.get(download_link)
-
-        with open(output_name, "wb") as fd:
-            fd.write(get_content.content)
-        return True
-
-
-class PinterestMediaDownloader:
-    info_url = "https://api.pinterest.com/v3/pidgets/pins/info/?pin_ids={}"
-
-    def __init__(self, pin_url):
-        self.session = requests.Session()
-        self.pin_url = pin_url
-        self.pin_id = None
-        self.media = []
-        self.data = None
-        self.best_sizes = []
-
-    def get_pin_id(self):
-        history = self.session.get(self.pin_url).history
-        self.pin_id = (
-            history[-1].headers["location"].split("/")[4]
-            if history
-            else self.pin_url.split("/")[4]
-        )
-
-    def get_pin_data(self):
-        self.data = self.session.get(
-            self.__class__.info_url.format(self.pin_id)
-        ).json()["data"][0]
-
-    def get_pin_media(self):
-        if spd := self.data.get("story_pin_data"):
-            for page in spd["pages"]:
-                if v := page["blocks"][0].get("video"):
-                    self.media.append(v.get("video_list"))
-
-                elif i := page["blocks"][0].get("image"):
-                    self.media.append(i.get("images"))
-                else:
-                    pass
-        elif v := self.data.get("videos"):
-            self.media.append(v.get("video_list"))
-        elif i := self.data.get("images"):
-            self.media.append(i)
-        else:
-            pass
-
-    def get_best_sizes(self):
-        for i, m in enumerate(self.media):
-            for s in list(m):
-                if m[s]["url"].strip().endswith(".m3u8"):
-                    m.pop(s)
-            new_m = sorted(
-                m.values(), key=lambda s: s["width"] * s["height"], reverse=True
-            )
-
-            self.best_sizes.append(new_m[0])
+    allowed = (".mp4", ".m4v", ".mkv", ".webm")
+    files = [
+        os.path.join(folder, name)
+        for name in os.listdir(folder)
+        if name.lower().endswith(allowed)
+    ]
+    if not files:
+        raise RuntimeError("Tidak ada berkas video yang berhasil diunduh.")
+    path = max(files, key=os.path.getsize)
+    if os.path.getsize(path) > 50 * 1024 * 1024:
+        raise RuntimeError("Ukuran video melebihi batas 50 MB untuk fitur ini.")
+    return path, info
 
 
 @PY.UBOT("ig")
-async def instacrot(client: Client, message):
-    print("processing")
-    if len(message.text.split()) < 2:
-        await message.reply_text("<blockquote>Pengunaan : .ig url</blockquote>")
-        return
+async def instagram_downloader(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text("Gunakan <code>.ig [link Reel/postingan]</code>.")
 
-    link = message.text.split()[1]
+    url = message.command[1].strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not (
+        parsed.hostname == "instagram.com"
+        or (parsed.hostname and parsed.hostname.endswith(".instagram.com"))
+        or parsed.hostname == "instagr.am"
+    ):
+        return await message.reply_text("Tautan harus berasal dari Instagram.")
+
+    status = await message.reply_text("⬇️ Sedang mengambil video Instagram...")
     try:
-        m = await message.reply_text("⏳")
-        url = link.replace("instagram.com", "ddinstagram.com")
-        url = url.replace("==", "%3D%3D")
-        if url.endswith("="):
-            dump_file = await message.reply_video(url[:-1])
-        else:
-            dump_file = await message.reply_video(url)
-        await m.delete()
-    except Exception as e:
-        try:
-            if "/reel/" in url or "/p/" in url:
-                getdata = requests.get(url).text
-                soup = bs4.BeautifulSoup(getdata, "html.parser")
-                meta_tags = soup.find_all("meta", attrs={"property": "og:video"})
-                if not meta_tags:
-                    meta_tags = soup.find_all("meta", attrs={"property": "og:image"})
-                for meta_tag in meta_tags:
-                    content_value = meta_tag["content"]
-                    try:
-                        dump_file = await message.reply_video(
-                            f"https://ddinstagram.com{content_value}"
-                        )
-                    except:
-                        downfile = wget.download(
-                            f"https://ddinstagram.com{content_value}"
-                        )
-                        dump_file = await message.reply_video(downfile)
-        except Exception as e:
-            await message.reply_text(f"https://ddinstagram.com{content_value}")
-            tracemsg = traceback.format_exc()
-            await message.reply_text(tracemsg)
-            await message.reply_text(
-                "<blockquote>400: Sorry, Unable To Find It  try another or report it  to @bakuzaan or support chat @bakuzaan 🤖</blockquote>"
+        with tempfile.TemporaryDirectory(prefix="katsu_instagram_") as folder:
+            path, info = await asyncio.to_thread(_download_instagram, url, folder)
+            title = (info.get("title") or "Instagram video")[:180]
+            await client.send_video(
+                message.chat.id,
+                path,
+                caption=f"📹 <b>{title}</b>",
+                supports_streaming=True,
+                reply_to_message_id=message.id,
             )
-        finally:
-            await m.delete()
-            if "downfile" in locals():
-                os.remove(downfile)
+        await status.delete()
+    except Exception as error:
+        await status.edit_text(
+            "❌ Gagal mengunduh konten. Pastikan Reel/postingan bersifat publik. "
+            "Jika Instagram meminta login, fitur ini tidak dapat melewati pembatasan tersebut. "
+            f"Detail: <code>{str(error)[:300]}</code>"
+        )
