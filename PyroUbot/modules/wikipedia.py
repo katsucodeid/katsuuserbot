@@ -81,16 +81,7 @@ async def wiki_handler(client, message):
             f"📚 <b>{title}</b>\n\n{extract}\n\n"
             f'<a href="{url}">Baca selengkapnya di Wikipedia</a>'
         )
-        if result.get("thumbnail"):
-            await status.delete()
-            await client.send_photo(
-                message.chat.id,
-                photo=result["thumbnail"],
-                caption=text[:1000],
-                reply_to_message_id=message.id,
-            )
-        else:
-            await status.edit_text(text, disable_web_page_preview=True)
+        await status.edit_text(text, disable_web_page_preview=False)
 
     except Exception as error:
         await status.edit_text(
