@@ -1,5 +1,5 @@
 import asyncio
-from time import sleep
+import asyncio
 from PyroUbot import *
 
 __MODULE__ = "ᴀɴɪᴍᴀsɪ 3"
@@ -54,35 +54,35 @@ async def _(client, message):
 @PY.UBOT("bernyanyi")
 async def _(client, message):
     typew = await message.edit("**Ganteng Doang Gak Bernyanyi (ง˙o˙)ว**")
-    sleep(2)
+    await asyncio.sleep(2)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┏(・o･)┛♪┗ ( ･o･) ┓**")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("**♪┗ ( ･o･) ┓♪┏ (・o･) ┛♪**")
 
 
@@ -193,16 +193,16 @@ PROGRESS_FRAMES = [
 
 async def pelet_santet_animation(message, command, action, result):
     typew = await message.edit(f"`Mengaktifkan Perintah {command} Online....`")
-    sleep(2)
+    await asyncio.sleep(2)
     await typew.edit("`Mencari Nama Orang Ini...`")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit(f"`{action} Online Segera Dilakukan`")
-    sleep(1)
+    await asyncio.sleep(1)
     await typew.edit("0%")
     for number, frame in enumerate(PROGRESS_FRAMES, start=1):
         await typew.edit(f"{number}%   {frame}")
-        sleep(0.03)
-    sleep(1)
+        await asyncio.sleep(0.03)
+    await asyncio.sleep(1)
     await typew.edit(f"`Target Berhasil {result} Online 🥴`")
 
 
