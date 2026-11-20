@@ -45,6 +45,10 @@ SAFE_BINOPS = {
 }
 
 
+# Konteks singkat per userbot, chat, dan pengirim.
+_CONVERSATIONS = {}
+
+
 def _safe(value, limit=180):
     return escape(str(value or "")[:limit], quote=False)
 
