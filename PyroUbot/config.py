@@ -49,7 +49,7 @@ def is_owner(user_id: int | None) -> bool:
 
 BLACKLIST_CHAT = _get_int_list_env("BLACKLIST_CHAT")
 
-RMBG_API = os.getenv("RMBG_API", "")
+RMBG_API = os.getenv("RMBG_API", "ISI_API_KEY_DI_SINI")
 
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 
