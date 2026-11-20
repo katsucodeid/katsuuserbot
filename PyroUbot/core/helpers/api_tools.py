@@ -11,7 +11,7 @@ class API:
         """Fetch one SFW anime image with creator/source metadata."""
         timeout = aiohttp.ClientTimeout(total=18)
         headers = {
-            "User-Agent": "KatsuUserbot (https://github.com/katsucodeid/katsuuserbot)"
+            "User-Agent": "KatsuUserbot (https://github.com/katsucodeid)"
         }
         async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             async with session.get(f"https://nekos.best/api/v2/{category}") as response:
