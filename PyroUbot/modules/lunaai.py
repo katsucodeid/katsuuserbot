@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Luna AI alias</b>
 • <code>{0}luna [pesan]</code>
 
-Perintah .luna [pesan]. Alias percakapan lokal Katsu; tidak menggunakan Gemini atau menyimpan API key.
+Alias percakapan lokal Katsu; tidak menggunakan Gemini atau menyimpan API key.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
