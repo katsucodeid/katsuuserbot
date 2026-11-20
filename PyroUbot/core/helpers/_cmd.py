@@ -8,15 +8,20 @@ from PyroUbot.config import DEVS
 from .emoji import *
 
 async def if_sudo(_, client, message):
-    user = message.from_user or message.sender_chat
-    if not user:
-        return False
-
-    if getattr(message, "outgoing", False) or getattr(user, "is_self", False):
+    # Pesan dari akun userbot sendiri tetap diizinkan.
+    if getattr(message, "outgoing", False):
         return True
 
+    user = message.from_user
+    if not user or getattr(user, "is_bot", False):
+        return False
+
+    # Akses sudo hanya berlaku melalui chat pribadi dengan akun userbot.
+    if not message.chat or message.chat.type != ChatType.PRIVATE:
+        return False
+
     sudo_users = await get_list_from_vars(client.me.id, "SUDO_USER", "ID_NYA") or []
-    return user.id in [int(user_id) for user_id in sudo_users]
+    return user.id in {int(user_id) for user_id in sudo_users}
 
 class PY:
     @staticmethod
