@@ -1,10 +1,10 @@
 import asyncio
 import json
 import os
-import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
+from html import escape
 from pathlib import Path
 
 from PyroUbot import *
@@ -63,7 +63,7 @@ async def ngentod(client, message):
         detail = output_text[-3000:] or "Git pull gagal tanpa detail keluaran."
         return await message.reply_text(
             "❌ <b>Pembaruan gagal.</b> Bot tidak akan direstart.\n\n"
-            f"<pre>{detail}</pre>"
+            f"<pre>{escape(detail)}</pre>"
         )
 
     after = await asyncio.create_subprocess_exec(
