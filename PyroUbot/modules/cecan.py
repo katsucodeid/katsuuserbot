@@ -1,68 +1,114 @@
-from PyroUbot import *
 import random
-import requests
-from pyrogram.enums import *
-from pyrogram import *
-from pyrogram.types import *
-from io import BytesIO
+from html import escape
+
+import aiohttp
+
+from PyroUbot import *
+
 
 __MODULE__ = "ᴄᴇᴄᴀɴ"
 __HELP__ = """
-📚 <b>--Folder Untuk Cecan--</b>
+<blockquote><b>Galeri foto acak</b>
+Perintah: <code>{0}cecan [kategori]</code>
 
-<blockquote><b>🚦 Perintah : <code>{0}cecan [query]</code>
-🦠 Penjelasan : Mengirim Foto Random Sesuai Query.</b></blockquote>
-<blockquote><b>📖 Penggunaan : 
- Query: 
-    Indonesia,
-    china,
-    thailand,
-    vietnam,
-    waifu,
-    neko,
-    shinobu,
-    hubble,
-    malaysia,
-    japan,
-    korea</b></blockquote>
+Kategori: indonesia, china, thailand, vietnam, malaysia, japan, korea, waifu, neko, shinobu, hubble.
+Foto umum memakai Wikimedia Commons; anime SFW memakai NEKOSBEST.
+Tidak menggunakan API key.
+</blockquote>
 """
 
-URLS = {
-    "indonesia": "https://widipe.com/indonesia",
-    "china": "https://widipe.com/china",
-    "thailand": "https://widipe.com/thailand",
-    "vietnam": "https://widipe.com/vietnam",
-    "waifu": "https://widipe.com/waifu",
-    "neko": "https://widipe.com/neko",
-    "shinobu": "https://widipe.com/shinobu",
-    "hubble": "https://widipe.com/hubbleimg",
-    "malaysia": "https://widipe.com/malaysia",
-    "japan": "https://widipe.com/japan",
-    "korea": "https://widipe.com/korea"
+COUNTRIES = {
+    "indonesia": "women people Indonesia",
+    "china": "women people China",
+    "thailand": "women people Thailand",
+    "vietnam": "women people Vietnam",
+    "malaysia": "women people Malaysia",
+    "japan": "women people Japan",
+    "korea": "women people South Korea",
+    "hubble": "Hubble Space Telescope",
 }
+ANIME_CATEGORIES = {"waifu", "neko", "shinobu"}
+
+
+async def fetch_commons_image(query, session):
+    params = {
+        "action": "query",
+        "generator": "search",
+        "gsrsearch": f"filetype:bitmap {query}",
+        "gsrnamespace": 6,
+        "gsrlimit": 12,
+        "prop": "imageinfo",
+        "iiprop": "url",
+        "iiurlwidth": 1280,
+        "format": "json",
+    }
+    async with session.get(
+        "https://commons.wikimedia.org/w/api.php",
+        params=params,
+        headers={"User-Agent": "KatsuUserbot/1.0 (https://github.com/katsucodeid)"},
+    ) as response:
+        response.raise_for_status()
+        payload = await response.json()
+
+    pages = payload.get("query", {}).get("pages", {})
+    choices = []
+    for page in pages.values():
+        info = (page.get("imageinfo") or [{}])[0]
+        image_url = info.get("thumburl") or info.get("url")
+        if image_url and image_url.startswith("https://"):
+            choices.append((image_url, page.get("title", ""), info.get("descriptionurl", "")))
+    if not choices:
+        raise RuntimeError("Tidak ada gambar yang cocok pada Wikimedia Commons.")
+    return random.choice(choices)
+
+
+async def fetch_anime_image(category, session):
+    async with session.get(
+        f"https://nekos.best/api/v2/{category}",
+        headers={"User-Agent": "KatsuUserbot (https://github.com/katsucodeid)"},
+    ) as response:
+        response.raise_for_status()
+        payload = await response.json()
+    results = payload.get("results") or []
+    if not results or not results[0].get("url"):
+        raise RuntimeError("Penyedia anime tidak mengembalikan gambar.")
+    item = results[0]
+    return item["url"], item.get("artist_name", category), item.get("source_url", "")
+
 
 @PY.UBOT("cecan")
 @PY.TOP_CMD
-async def _(client, message):
-    # Extract query from message
-    query = message.text.split()[1] if len(message.text.split()) > 1 else None
-    
-    if query not in URLS:
-        valid_queries = ", ".join(URLS.keys())
-        await message.reply(f"Query tidak valid. Gunakan salah satu dari: {valid_queries}.")
-        return
+async def cecan(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Contoh: <code>.cecan indonesia</code> atau <code>.cecan neko</code>"
+        )
 
-    processing_msg = await message.reply("Processing...")
-    
+    category = message.command[1].lower()
+    if category not in COUNTRIES and category not in ANIME_CATEGORIES:
+        valid = ", ".join(sorted(list(COUNTRIES) + list(ANIME_CATEGORIES)))
+        return await message.reply_text(f"Kategori tidak dikenal. Pilihan: <code>{valid}</code>")
+
+    status = await message.reply_text("🖼️ Sedang mencari gambar...")
     try:
-        await client.send_chat_action(message.chat.id, ChatAction.UPLOAD_PHOTO)
-        response = requests.get(URLS[query])
-        response.raise_for_status()
-        
-        photo = BytesIO(response.content)
-        photo.name = 'image.jpg'
-        
-        await client.send_photo(message.chat.id, photo)
-        await processing_msg.delete()
-    except requests.exceptions.RequestException as e:
-        await processing_msg.edit_text(f"Gagal mengambil gambar cecan Error: {e}")
+        timeout = aiohttp.ClientTimeout(total=20)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            if category in ANIME_CATEGORIES:
+                image_url, credit, source = await fetch_anime_image(category, session)
+            else:
+                image_url, credit, source = await fetch_commons_image(COUNTRIES[category], session)
+
+        caption = f"🖼️ <b>{escape(category.title())}</b>\n<i>{escape(str(credit)[:160])}</i>"
+        if source and source.startswith(("https://", "http://")):
+            caption += f'\n<a href="{escape(source, quote=True)}">Sumber gambar</a>'
+        await client.send_photo(
+            message.chat.id,
+            photo=image_url,
+            caption=caption,
+            reply_to_message_id=message.id,
+        )
+        await status.delete()
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Gagal mengambil gambar: <code>{escape(str(error)[:300])}</code>"
+        )
