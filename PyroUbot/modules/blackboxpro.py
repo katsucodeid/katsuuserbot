@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Blackbox Pro alias</b>
 • <code>{0}blackboxpro [pesan]</code>
 
-Perintah .blackboxpro [pesan]. Alias percakapan lokal Katsu; bukan layanan Blackbox Pro.
+Alias percakapan lokal Katsu; bukan layanan Blackbox Pro.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
