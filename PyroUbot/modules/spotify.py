@@ -35,7 +35,7 @@ async def find_spotify_track(query, session):
     for anchor in soup.select("a.result__a"):
         href = anchor.get("href", "")
         parsed = urlparse(href)
-        if parsed.netloc.endswith("spotify.com") and "/track/" in parsed.path:
+        if (parsed.hostname == "open.spotify.com" or (parsed.hostname and parsed.hostname.endswith(".spotify.com"))) and "/track/" in parsed.path:
             return href.split("?")[0]
     return None
 
@@ -54,7 +54,7 @@ async def spotify_search(client, message):
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             parsed = urlparse(query)
-            if parsed.scheme in ("http", "https") and parsed.netloc.endswith("spotify.com"):
+            if parsed.scheme in ("http", "https") and parsed.hostname == "open.spotify.com":
                 track_url = query
             else:
                 track_url = await find_spotify_track(query, session)
