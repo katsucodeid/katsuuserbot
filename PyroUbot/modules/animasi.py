@@ -34,9 +34,7 @@ __HELP__ = """
 <b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ ᴀɴɪᴍᴀsɪ ⦫<b>
 
 <blockquote><b>⎆ perintah :
-ᚗ <code>{0}dino</code>
 ᚗ <code>{0}awk</code>
-ᚗ <code>{0}loveyou</code>
 ᚗ <code>{0}ange</code>
 ᚗ <code>{0}hmm</code>
 ᚗ <code>{0}lipkol</code>
@@ -54,14 +52,6 @@ __HELP__ = """
 ᚗ <code<{0}bot</code>
 ᚗ <code>{0}sepongebob</code></b></blockquote>
 """
-
-
-@PY.UBOT("loveyou")
-@PY.TOP_CMD
-async def lopeyo(client, message):
-    noble = random.randint(1, len(NOBLE) - 2)
-    reply_text = NOBLE[noble]
-    await message.reply(reply_text)
 
 
 @PY.UBOT("hmm")
@@ -340,64 +330,6 @@ async def kocokk(client, message):
     await e.edit("**CROOTTTT AAAHHH BASAHH.....**")
     await asyncio.sleep(0.2)
     await e.edit("**AHHH ENAKKKKK SAYANGGGG🤤🤤🥵🥵**")
-
-
-@PY.UBOT("dino")
-@PY.TOP_CMD
-async def adadino(client: Client, message: Message):
-    typew = await message.edit("`DIN DINNN.....`")
-    await asyncio.sleep(1)
-    await typew.edit("`DINOOOOSAURUSSSSS!!`")
-    await asyncio.sleep(1)
-    await typew.edit("`🏃                        🦖`")
-    await typew.edit("`🏃                       🦖`")
-    await typew.edit("`🏃                      🦖`")
-    await typew.edit("`🏃                     🦖`")
-    await typew.edit("`🏃   `LARII`          🦖`")
-    await typew.edit("`🏃                   🦖`")
-    await typew.edit("`🏃                  🦖`")
-    await typew.edit("`🏃                 🦖`")
-    await typew.edit("`🏃                🦖`")
-    await typew.edit("`🏃               🦖`")
-    await typew.edit("`🏃              🦖`")
-    await typew.edit("`🏃             🦖`")
-    await typew.edit("`🏃            🦖`")
-    await typew.edit("`🏃           🦖`")
-    await typew.edit("`🏃WOARGH!   🦖`")
-    await typew.edit("`🏃           🦖`")
-    await typew.edit("`🏃            🦖`")
-    await typew.edit("`🏃             🦖`")
-    await typew.edit("`🏃              🦖`")
-    await typew.edit("`🏃               🦖`")
-    await typew.edit("`🏃                🦖`")
-    await typew.edit("`🏃                 🦖`")
-    await typew.edit("`🏃                  🦖`")
-    await typew.edit("`🏃                   🦖`")
-    await typew.edit("`🏃                    🦖`")
-    await typew.edit("`🏃                     🦖`")
-    await typew.edit("`🏃  Huh-Huh           🦖`")
-    await typew.edit("`🏃                   🦖`")
-    await typew.edit("`🏃                  🦖`")
-    await typew.edit("`🏃                 🦖`")
-    await typew.edit("`🏃                🦖`")
-    await typew.edit("`🏃               🦖`")
-    await typew.edit("`🏃              🦖`")
-    await typew.edit("`🏃             🦖`")
-    await typew.edit("`🏃            🦖`")
-    await typew.edit("`🏃           🦖`")
-    await typew.edit("`🏃          🦖`")
-    await typew.edit("`🏃         🦖`")
-    await typew.edit("`DIA SEMAKIN MENDEKAT!!!`")
-    await asyncio.sleep(1)
-    await typew.edit("`🏃       🦖`")
-    await typew.edit("`🏃      🦖`")
-    await typew.edit("`🏃     🦖`")
-    await typew.edit("`🏃    🦖`")
-    await typew.edit("`Dahlah Pasrah Aja`")
-    await asyncio.sleep(1)
-    await typew.edit("`🧎🦖`")
-    await asyncio.sleep(2)
-    await typew.edit("`-TAMAT-`")
 
 
 @PY.UBOT("ajg")
