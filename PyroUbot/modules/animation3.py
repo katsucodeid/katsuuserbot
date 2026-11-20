@@ -6,37 +6,11 @@ __HELP__ = """
  <b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ ᴀɴɪᴍᴀsɪ 3 ⦫</b>
 
 <blockquote><b>⎆ Perintah :
-ᚗ <code>{0}tank</code>
-ᚗ <code>{0}babi</code>
 ᚗ <code>{0}anjing</code>
 ᚗ <code>{0}bernyanyi</code>
 ᚗ <code>{0}santet</code>
 ᚗ <code>{0}pelet</code></b></blockquote>
 """
-
-@PY.UBOT("tank")
-async def _(client, message):
-    await message.edit(
-        "█۞███████]▄▄▄▄▄▄▄▄▄▄▃ \n"
-        "▂▄▅█████████▅▄▃▂…\n"
-        "[███████████████████]\n"
-        "◥⊙▲⊙▲⊙▲⊙▲⊙▲⊙▲⊙◤\n",
-    )
-
-
-@PY.UBOT("babi")
-async def _(client, message):
-    await message.edit(
-        "┈┈┏━╮╭━┓┈╭━━━━╮\n"
-        "┈┈┃┏┗┛┓┃╭┫Ngok ┃\n"
-        "┈┈╰┓▋▋┏╯╯╰━━━━╯\n"
-        "┈╭━┻╮╲┗━━━━╮╭╮┈\n"
-        "┈┃▎▎┃╲╲╲╲╲╲┣━╯┈\n"
-        "┈╰━┳┻▅╯╲╲╲╲┃┈┈┈\n"
-        "┈┈┈╰━┳┓┏┳┓┏╯┈┈┈\n"
-        "┈┈┈┈┈┗┻┛┗┻┛┈┈┈┈\n",
-    )
-
 
 @PY.UBOT("anjing")
 async def _(client, message):
