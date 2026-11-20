@@ -1,4 +1,4 @@
-from urllib.parse import quote
+from html import escape
 
 from PyroUbot import *
 
@@ -69,7 +69,7 @@ async def cuaca(client, message):
         results = geo.get("results") or []
         if not results:
             return await status.edit_text(
-                f"❌ Lokasi <b>{city}</b> tidak ditemukan. Coba nama kota yang lebih lengkap."
+                f"❌ Lokasi <b>{escape(city)}</b> tidak ditemukan. Coba nama kota yang lebih lengkap."
             )
 
         place = results[0]
@@ -131,5 +131,5 @@ async def cuaca(client, message):
     except Exception as error:
         await status.edit_text(
             "❌ Gagal mengambil data cuaca. Silakan coba lagi beberapa saat.\n"
-            f"<i>Detail: {str(error)[:350]}</i>"
+            f"<i>Detail: {escape(str(error)[:350])}</i>"
         )
