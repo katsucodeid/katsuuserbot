@@ -1,82 +1,88 @@
-from pyrogram import Client, filters
-import requests
-import os
+from html import escape
+from urllib.parse import urlparse
+
+import aiohttp
+from bs4 import BeautifulSoup
+
 from PyroUbot import *
+
 
 __MODULE__ = "sᴘᴏᴛɪғʏ"
 __HELP__ = """
-<b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ sᴘᴏᴛɪғʏ ⦫</b>
-<blockquote><b>
-⎆ Perintah :
-ᚗ <code>{0}spotify</code> judul lagu
-⊶ Mendownload Music Yang Di Inginkan.</b></blockquote>
+<blockquote><b>Spotify search</b>
+• <code>{0}spotify [judul lagu]</code>
+• <code>{0}spotify [tautan Spotify]</code>
+
+Mencari lagu dan membuka halaman resmi Spotify. Tidak mengunduh atau membagikan file musik berhak cipta.
+</blockquote>
 """
+
+
+async def find_spotify_track(query, session):
+    headers = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
+    }
+    async with session.get(
+        "https://html.duckduckgo.com/html/",
+        params={"q": f"site:open.spotify.com/track {query}", "kl": "id-id"},
+        headers=headers,
+    ) as response:
+        if response.status != 200:
+            raise RuntimeError(f"Pencarian lagu merespons HTTP {response.status}.")
+        html = await response.text()
+
+    soup = BeautifulSoup(html, "html.parser")
+    for anchor in soup.select("a.result__a"):
+        href = anchor.get("href", "")
+        parsed = urlparse(href)
+        if parsed.netloc.endswith("spotify.com") and "/track/" in parsed.path:
+            return href.split("?")[0]
+    return None
+
 
 @PY.UBOT("spotify")
 async def spotify_search(client, message):
-    query = " ".join(message.command[1:])
-    if not query:
-        await message.reply_text("Gunakan format: /spotify <judul lagu>")
-        return
-    
-    proses_msg = await message.reply_text("🔎 Mencari lagu...")
-    search_url = f"https://api.botcahx.eu.org/api/search/spotify?query={query}&apikey=moire"
-    search_response = requests.get(search_url).json()
-    
-    if not search_response["status"] or not search_response["result"]["status"]:
-        await proses_msg.edit_text("Gagal mencari lagu.")
-        return
-    
-    tracks = search_response["result"]["data"]
-    if not tracks:
-        await proses_msg.edit_text("Tidak ditemukan hasil untuk pencarian tersebut.")
-        return
-    
-    track_url = tracks[0]["url"]
-    
-    await proses_msg.edit_text("👅 Mengunduh lagu...")
-    
-    download_url = f"https://api.botcahx.eu.org/api/download/spotify?url={track_url}&apikey=moire"
-    download_response = requests.get(download_url).json()
-    
-    if not download_response["status"]:
-        await proses_msg.edit_text("Gagal mengunduh lagu.")
-        return
-    
-    data = download_response["result"]["data"]
-    file_url = data["url"]
-    track_title = data["title"]
-    track_duration = data["duration"]
-    artist_name = data["artist"]["name"]
-    spotify_url = data["artist"]["external_urls"]["spotify"]
-    
-    user_id = message.from_user.id
-    audio_path = f"downloaded_audio_{user_id}.mp3"
-    
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
-    }
-    
-    response = requests.get(file_url, headers=headers, stream=True)
-    if response.status_code != 200:
-        await proses_msg.edit_text("Gagal mengunduh lagu. Server menolak permintaan (403 Forbidden).")
-        return
-    
-    with open(audio_path, "wb") as file:
-        for chunk in response.iter_content(1024):
-            file.write(chunk)
-    
-    caption = (f"🎵 <b>{track_title}</b>\n"
-               f"👤 Artist: {artist_name}\n"
-               f"⏳ Durasi: {track_duration}\n"
-               f"🔗 <a href='{spotify_url}'>Dengarkan di Spotify</a>")
-    
-    await client.send_audio(
-        chat_id=message.chat.id,
-        audio=audio_path,
-        title=track_title,
-        caption=caption
-    )
-    
-    os.remove(audio_path)    
-    await proses_msg.delete()
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Gunakan <code>.spotify judul lagu</code> atau kirim tautan Spotify."
+        )
+
+    query = " ".join(message.command[1:]).strip()
+    status = await message.reply_text("🎧 Sedang mencari lagu di Spotify...")
+    timeout = aiohttp.ClientTimeout(total=18)
+
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            parsed = urlparse(query)
+            if parsed.scheme in ("http", "https") and parsed.netloc.endswith("spotify.com"):
+                track_url = query
+            else:
+                track_url = await find_spotify_track(query, session)
+
+            if not track_url:
+                return await status.edit_text(
+                    "Lagu tidak ditemukan. Coba judul dan nama artis yang lebih spesifik."
+                )
+
+            async with session.get(
+                "https://open.spotify.com/oembed",
+                params={"url": track_url},
+            ) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"Spotify oEmbed merespons HTTP {response.status}.")
+                data = await response.json()
+
+        title = escape(data.get("title") or query)
+        provider = escape(data.get("provider_name") or "Spotify")
+        track_url = escape(track_url, quote=True)
+        await status.edit_text(
+            f"🎵 <b>{title}</b>\n"
+            f"Platform: {provider}\n\n"
+            f'<a href="{track_url}">Buka lagu di Spotify</a>\n\n'
+            "<i>Catatan: fitur ini menampilkan metadata dan tautan resmi, bukan mengunduh audio.</i>",
+            disable_web_page_preview=False,
+        )
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Tidak dapat mencari lagu sekarang: <code>{escape(str(error)[:300])}</code>"
+        )
