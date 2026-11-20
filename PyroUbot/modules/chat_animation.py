@@ -2,9 +2,6 @@ import asyncio
 import random
 import re
 
-from Pyrogram import *  # noqa: F401
-from pyrogram.enums import ChatType
-
 from PyroUbot import PY
 
 
