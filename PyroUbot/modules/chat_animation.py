@@ -2,6 +2,7 @@ import asyncio
 import random
 import re
 import unicodedata
+from html import escape
 
 from PyroUbot import PY
 
@@ -155,6 +156,10 @@ HELP_TEXT = (
 _CONVERSATIONS = {}
 
 
+def _safe(value, limit=160):
+    return escape(str(value or "")[:limit], quote=False)
+
+
 def _normalize(text):
     text = unicodedata.normalize("NFKC", text or "").lower().strip()
     text = re.sub(r"https?://\S+", " tautan ", text)
@@ -179,19 +184,25 @@ def _follow_up_reply(text, history):
 
     if re.match(FOLLOW_UPS["why"], text):
         return (
-            f"Pertanyaanmu merujuk ke cerita tadi: “{previous[:110]}”. "
+            f"Pertanyaanmu merujuk ke cerita tadi: “{_safe(previous, 110)}”. "
             "Aku belum mau menebak alasannya. Ada detail kejadian yang bisa membantu kita memahaminya?"
         )
     if re.match(FOLLOW_UPS["continue"], text):
-        return f"Oke, kita lanjut dari “{previous[:110]}”. Apa yang terjadi setelah itu? Ceritakan bagian berikutnya, aku ikuti."
+        return f"Oke, kita lanjut dari “{_safe(previous, 110)}”. Apa yang terjadi setelah itu? Ceritakan bagian berikutnya, aku ikuti."
     if re.match(FOLLOW_UPS["agree"], text):
-        return f"Hehe, berarti kita nyambung. Soal “{previous[:90]}” tadi, ada detail lain yang belum sempat kamu ceritakan?"
+        return f"Hehe, berarti kita nyambung. Soal “{_safe(previous, 90)}” tadi, ada detail lain yang belum sempat kamu ceritakan?"
     if re.match(FOLLOW_UPS["clarify"], text):
-        return f"Maksudku, kita sedang membahas “{previous[:100]}”. Bagian mana yang terasa belum jelas? Aku coba jelaskan dengan cara berbeda."
+        return f"Maksudku, kita sedang membahas “{_safe(previous, 100)}”. Bagian mana yang terasa belum jelas? Aku coba jelaskan dengan cara berbeda."
     if re.match(FOLLOW_UPS["advice"], text):
-        return f"Kalau berangkat dari ceritamu tentang “{previous[:100]}”, langkah pertama adalah memastikan apa yang paling ingin kamu ubah. Kamu ingin hasil seperti apa dari situasi ini?"
+        return f"Kalau berangkat dari ceritamu tentang “{_safe(previous, 100)}”, langkah pertama adalah memastikan apa yang paling ingin kamu ubah. Kamu ingin hasil seperti apa dari situasi ini?"
     if re.match(FOLLOW_UPS["repeat"], text):
-        return f"Tadi kamu bilang: “{previous[:180]}”. Aku menanggapinya begini: {previous_answer[:220]}"
+        return f"Tadi kamu bilang: “{_safe(previous, 180)}”. Aku menanggapinya begini: {_safe(previous_answer, 220)}"
+    if re.match(FOLLOW_UPS["dont_know"], text):
+        return f"Nggak apa-apa kalau belum tahu jawabannya. Kita mulai dari cerita sebelumnya: “{_safe(previous, 100)}”. Bagian mana yang paling bikin kamu ragu?"
+    if re.match(FOLLOW_UPS["new_topic"], text):
+        return "Siap, kita ganti topik. Mau mulai dari hal ringan, cerita keseharian, teknologi, hiburan, atau sesuatu yang lagi kamu pikirkan?"
+    if re.match(FOLLOW_UPS["no"], text):
+        return f"Oke, berarti tanggapanku tadi belum tepat. Terima kasih sudah mengoreksi. Apa yang sebenarnya kamu maksud soal “{_safe(previous, 100)}”?"
     return None
 
 
@@ -204,13 +215,21 @@ def _topic_reply(prompt, history):
     if follow_up:
         return follow_up, history.get("topic", "obrolan")
 
+    previous = history.get("last_prompt", "")
+    if previous and re.match(r"^(soalnya|karena|tapi|padahal|akhirnya|ternyata|kemudian|jujur|sebenarnya|masalahnya|habis itu)\\b", text):
+        return (
+            f"Oh, jadi ini masih nyambung dengan cerita tadi tentang “{_safe(previous, 90)}”. "
+            f"Aku menangkap tambahan ceritamu: “{_safe(prompt, 110)}”. "
+            "Lanjutkan saja, aku akan mengikuti urutannya supaya nggak salah paham."
+        ), history.get("topic", "obrolan")
+
     for pattern, replies in INTENTS:
         if re.search(pattern, text):
             return random.choice(replies), "topik"
 
     if text.endswith("?") or re.match(r"^(apa|siapa|kapan|dimana|di mana|bagaimana|gimana|bolehkah|bisakah|apakah)\b", text):
         return (
-            f"Kamu sedang menanyakan “{prompt[:130]}”. Aku ingin memastikan konteksnya dulu supaya jawabanku nggak melenceng. "
+            f"Kamu sedang menanyakan “{_safe(prompt, 130)}”. Aku ingin memastikan konteksnya dulu supaya jawabanku nggak melenceng. "
             "Ini berkaitan dengan pengalamanmu sendiri atau kamu sedang mencari penjelasan umum?",
             "pertanyaan",
         )
@@ -218,16 +237,16 @@ def _topic_reply(prompt, history):
     previous = history.get("last_prompt", "")
     if previous:
         return (
-            f"Aku menangkap hal baru dari ceritamu: “{prompt[:100]}”. "
-            f"Sebelumnya kita membahas “{previous[:90]}”. Apakah keduanya saling berkaitan, atau kamu sedang pindah topik?",
+            f"Aku menangkap hal baru dari ceritamu: “{_safe(prompt, 100)}”. "
+            f"Sebelumnya kita membahas “{_safe(previous, 90)}”. Apakah keduanya saling berkaitan, atau kamu sedang pindah topik?",
             "obrolan",
         )
 
     return random.choice((
-        f"Menarik, kamu bilang “{prompt[:130]}”. Apa bagian yang paling penting atau paling ingin kamu ceritakan dari hal itu?",
-        f"Aku mau memahami maksudmu dengan tepat soal “{prompt[:130]}”. Bisa kasih sedikit latar belakangnya?",
-        f"Oke, aku simak. Apa yang membuat “{prompt[:110]}” jadi hal yang ingin kamu bahas sekarang?",
-        f"Sepertinya ada cerita di balik “{prompt[:110]}”. Mulainya dari mana? Ceritakan dengan santai saja.",
+        f"Menarik, kamu bilang “{_safe(prompt, 130)}”. Apa bagian yang paling penting atau paling ingin kamu ceritakan dari hal itu?",
+        f"Aku mau memahami maksudmu dengan tepat soal “{_safe(prompt, 130)}”. Bisa kasih sedikit latar belakangnya?",
+        f"Oke, aku simak. Apa yang membuat “{_safe(prompt, 110)}” jadi hal yang ingin kamu bahas sekarang?",
+        f"Sepertinya ada cerita di balik “{_safe(prompt, 110)}”. Mulainya dari mana? Ceritakan dengan santai saja.",
     )), "obrolan"
 
 
@@ -251,6 +270,8 @@ async def katsu_chat(client, message):
         _CONVERSATIONS.pop(key, None)
         return await _send_or_edit(message, "Konteks obrolanmu sudah direset. ✨ Kita mulai dari awal, ya!")
 
+    if key not in _CONVERSATIONS and len(_CONVERSATIONS) >= 1000:
+        _CONVERSATIONS.pop(next(iter(_CONVERSATIONS)))
     history = _CONVERSATIONS.setdefault(key, {})
     prompt = prompt[:500]
     answer, topic = _topic_reply(prompt, history)
