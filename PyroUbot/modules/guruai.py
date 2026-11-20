@@ -1,43 +1,19 @@
 from PyroUbot import *
-import random
-import requests
-from pyrogram.enums import ChatAction, ParseMode
-from pyrogram import filters
-from pyrogram.types import Message
+from PyroUbot.modules.chat_animation import katsu_chat
 
-__MODULE__ = "ɢᴜʀᴜ ᴀɪ"
+
+__MODULE__ = "Guru AI alias"
 __HELP__ = """
-<blockquote><b>Bantuan Untuk Guru Ai
+<blockquote><b>Guru AI alias</b>
+• <code>{0}guruai [pesan]</code>
 
-perintah : <code>{0}guruai</code>
-    untuk bertanya tentang apa yang kamu tidak ketahui</b></blockquote>
+Perintah .guruai [pesan]. Alias percakapan lokal Katsu untuk tanya jawab umum.
+Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
+</blockquote>
 """
+
 
 @PY.UBOT("guruai")
 @PY.TOP_CMD
-async def chat_gpt(client, message):
-    try:
-        await client.send_chat_action(message.chat.id, ChatAction.TYPING)
-
-        if len(message.command) < 2:
-            await message.reply_text(
-                "<blockquote><b><emoji id=5019523782004441717>❌</emoji>harus bertanya apa yang kamu tidak ketahui</b></blockquote>"
-            )
-        else:
-            prs = await message.reply_text(f"<blockquote><b><emoji id=6050660020054398110>🤔</emoji>Oke tunggu sebentar murid²....</b></blockquote>")
-            hai = message.text.split(' ', 1)[1]
-            response = requests.get(f'https://fastrestapis.fasturl.cloud/aillm/degreeguru?ask={hai}')
-
-            try:
-                if "result" in response.json():
-                    x = response.json()["result"]                  
-                    await prs.edit(
-                      f"<blockquote>{x}</blockquote>"
-                    )
-                else:
-                    await message.reply_text("No 'results' key found in the response.")
-            except KeyError:
-                await message.reply_text("Error accessing the response.")
-    except Exception as e:
-        await message.reply_text(f"{e}")
-      
+async def guruai_local(client, message):
+    await katsu_chat(client, message)
