@@ -11,7 +11,7 @@ __HELP__ = """
 <blockquote>• Perintah: <code>{0}sudolist</code>
 • Melihat daftar pengguna sudo.</blockquote>
 
-Pengguna sudo dapat menjalankan perintah userbot melalui chat pribadi dengan akun ini.
+Pengguna sudo dapat menjalankan perintah userbot melalui chat pribadi maupun grup yang diikuti akun ini.
 Hanya pemilik akun userbot yang dapat mengelola daftar sudo.
 </b>
 """
@@ -66,7 +66,7 @@ async def _(client, message):
             f"✅ {user.mention} berhasil diberi akses sudo.\n"
             f"ID: <code>{user.id}</code>\n\n"
             "Sekarang pengguna tersebut dapat mengirim perintah dengan prefix userbot ini "
-            "melalui chat pribadi ke akun Anda."
+            "langsung di grup atau melalui chat pribadi. Akun userbot Anda akan memproses perintah dan mengirimkan hasilnya di tempat yang sama."
         )
     except Exception as error:
         return await msg.edit(f"❌ Gagal menyimpan akses sudo: <code>{type(error).__name__}</code>")
