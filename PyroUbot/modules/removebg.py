@@ -7,6 +7,7 @@ from html import escape
 import requests
 
 from PyroUbot import *
+from PyroUbot.config import RMBG_API
 
 
 __MODULE__ = "ʀᴇᴍᴏᴠᴇʙɢ"
@@ -22,9 +23,9 @@ API memiliki kuota gratis terbatas sesuai akun remove.bg.
 
 
 def _remove_background_api(image_path):
-    api_key = os.getenv("RMBG_API", "").strip()
+    api_key = (RMBG_API or "").strip()
     if not api_key:
-        raise RuntimeError("API key belum diatur. Tambahkan RMBG_API ke file .env lalu restart bot.")
+        raise RuntimeError("API key belum diatur. Isi RMBG_API pada PyroUbot/config.py atau file .env lalu restart bot.")
 
     with open(image_path, "rb") as image_file:
         response = requests.post(
