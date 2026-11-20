@@ -1,73 +1,77 @@
+from html import escape
+
+import aiohttp
+
 from PyroUbot import *
-import random
-import requests
-from pyrogram.enums import *
-from pyrogram import *
-from pyrogram.types import *
-from io import BytesIO
+
 
 __MODULE__ = "ᴀɴɪᴍᴇ 2"
 __HELP__ = """
-<b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ ᴀɴɪᴍᴇ 2 ⦫</b>
-<blockquote>
-⎆ perintah :
-ᚗ <code>{0}anime</code> Query
-⊶ buat pertanyaan contoh <code>{0}ask</code> dimana letak Antartika
+<blockquote><b>Anime character search</b>
+Perintah: <code>{0}anime [nama karakter]</code>
 
-<b>ᚗ Query:</b>
-    <i>⊶ keneki</i>,
-    <i>⊶ megumin/i>,
-    <i>⊶ yotsuba</i>,
-    <i>⊶ shinomiya</i>,
-    <i>⊶ yumeko</i>,
-    <i>⊶ tsunade</i>,
-    <i>⊶ kagura</i>,
-    <i>⊶ madara</i>,
-    <i>⊶ itachi</i>,
-    <i>⊶ akira</i>,
-    <i>⊶ toukachan</i>,
-    <i>⊶ cicho</i>,
-    <i>⊶ sasuke</i></blockquote>
+Contoh: <code>{0}anime megumin</code>, <code>{0}anime itachi</code>, <code>{0}anime yotsuba</code>.
+Mencari profil dan gambar karakter dari Tenrai API (gratis, tanpa API key).
+</blockquote>
 """
 
-URLS = {
-    "keneki": "https://api.botcahx.eu.org/api/anime/keneki?apikey=moire",
-    "megumin": "https://api.botcahx.eu.org/api/anime/megumin?apikey=moire",
-    "yotsuba": "https://api.botcahx.eu.org/api/anime/yotsuba?apikey=moire",
-    "shinomiya": "https://api.botcahx.eu.org/api/anime/shinomiya?apikey=moire",
-    "yumeko": "https://api.botcahx.eu.org/api/anime/yumeko?apikey=moire",
-    "tsunade": "https://api.botcahx.eu.org/api/anime/tsunade?apikey=moire",
-    "kagura": "https://api.botcahx.eu.org/api/anime/kagura?apikey=moire",
-    "madara": "https://api.botcahx.eu.org/api/anime/madara?apikey=moire",
-    "itachi": "https://api.botcahx.eu.org/api/anime/itachi?apikey=moire",
-    "akira": "https://api.botcahx.eu.org/api/anime/akira?apikey=moire",
-    "toukachan": "https://api.botcahx.eu.org/api/anime/toukachan?apikey=moire",
-    "cicho": "https://api.botcahx.eu.org/api/anime/chiho?apikey=moire",
-    "sasuke": "https://api.botcahx.eu.org/api/anime/sasuke?apikey=moire"
-}
 
 @PY.UBOT("anime")
 @PY.TOP_CMD
-async def _(client, message):
-    # Extract query from message
-    query = message.text.split()[1] if len(message.text.split()) > 1 else None
-    
-    if query not in URLS:
-        valid_queries = ", ".join(URLS.keys())
-        await message.reply(f"Query tidak valid. Gunakan salah satu dari: {valid_queries}.")
-        return
+async def anime_character(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Masukkan nama karakter. Contoh: <code>.anime Megumin</code>"
+        )
 
-    processing_msg = await message.reply("Processing....")
-    
+    query = " ".join(message.command[1:]).strip()
+    status = await message.reply_text("🔎 Mencari karakter anime...")
+    timeout = aiohttp.ClientTimeout(total=18)
     try:
-        await client.send_chat_action(message.chat.id, ChatAction.UPLOAD_PHOTO)
-        response = requests.get(URLS[query])
-        response.raise_for_status()
-        
-        photo = BytesIO(response.content)
-        photo.name = 'image.jpg'
-        
-        await client.send_photo(message.chat.id, photo)
-        await processing_msg.delete()
-    except requests.exceptions.RequestException as e:
-        await processing_msg.edit_text(f"Gagal mengambil gambar anime Error: {e}")
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(
+                "https://api.tenrai.org/v1/characters",
+                params={"q": query[:100], "limit": 1, "sfw-strict": "true"},
+                headers={"User-Agent": "KatsuUserbot/1.0"},
+            ) as response:
+                if response.status == 429:
+                    raise RuntimeError("Batas permintaan tercapai. Tunggu sebentar lalu coba lagi.")
+                response.raise_for_status()
+                payload = await response.json()
+
+        results = payload.get("data") or []
+        if not results:
+            return await status.edit_text(
+                f"Karakter <b>{escape(query)}</b> tidak ditemukan. Coba ejaan atau nama alternatif."
+            )
+
+        character = results[0]
+        images = character.get("images") or {}
+        image_url = (
+            images.get("webp", {}).get("image_url")
+            or images.get("jpg", {}).get("image_url")
+        )
+        if not image_url:
+            raise RuntimeError("Profil ditemukan, tetapi gambar karakter tidak tersedia.")
+
+        name = escape(character.get("name") or query)
+        mal_url = character.get("url")
+        caption = f"🎴 <b>{name}</b>"
+        if character.get("name_kanji"):
+            caption += f"\nNama Jepang: {escape(character['name_kanji'])}"
+        if mal_url and mal_url.startswith(("https://", "http://")):
+            caption += f'\n<a href="{escape(mal_url, quote=True)}">Lihat profil karakter</a>'
+        caption += "\n<i>Data: Tenrai API · hasil pencarian SFW</i>"
+
+        await client.send_photo(
+            message.chat.id,
+            photo=image_url,
+            caption=caption,
+            reply_to_message_id=message.id,
+        )
+        await status.delete()
+
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Pencarian karakter gagal: <code>{escape(str(error)[:300])}</code>"
+        )
