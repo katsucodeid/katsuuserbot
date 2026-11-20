@@ -1,76 +1,60 @@
+from html import escape
+from urllib.parse import urlparse
+
+import aiohttp
+
 from PyroUbot import *
-import random
-import requests
-from pyrogram.enums import ChatAction, ParseMode
-from pyrogram import filters
-from pyrogram.types import Message
+
 
 __MODULE__ = "sʜᴏʀᴛ ʟɪɴᴋ"
 __HELP__ = """
-<b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ sʜᴏʀᴛ ʟɪɴᴋ ⦫</b>
-<blockquote>⎆ perintah :
-ᚗ <code>{0}tinyurl</code> link
-⊶ dapat memperpendek tautan url yang panjang
+<blockquote><b>Short link</b>
+• <code>{0}tinyurl [url]</code>
+• <code>{0}bitly [url]</code>
 
-ᚗ <code>{0}bitly</code> link
-⊶ dapat memperpendek tautan url yang panjang</blockquote>
+Kedua perintah menggunakan layanan is.gd gratis tanpa API key.
+</blockquote>
 """
 
 
-@PY.UBOT("tinyurl")
-@PY.TOP_CMD
-async def chat_gpt(client, message):
+async def shorten_url(message):
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Contoh: <code>.tinyurl https://example.com/halaman</code>"
+        )
+
+    url = message.command[1].strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return await message.reply_text("Masukkan URL lengkap yang diawali http:// atau https://.")
+
+    status = await message.reply_text("🔗 Sedang memperpendek tautan...")
     try:
-        await client.send_chat_action(message.chat.id, ChatAction.TYPING)
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(
+                "https://is.gd/create.php",
+                params={"format": "simple", "url": url},
+            ) as response:
+                body = (await response.text()).strip()
+                if response.status != 200 or not body.startswith("https://is.gd/"):
+                    raise RuntimeError(body[:250] or f"HTTP {response.status}")
 
-        if len(message.command) < 2:
-            await message.reply_text(
-                "<emoji id=5019523782004441717>❌</emoji>mohon gunakan format\ncontoh : .tinyurl https://google.com"
-            )
-        else:
-            prs = await message.reply_text(f"<emoji id=5071138963800982678>😎</emoji> Proses....")
-            a = message.text.split(' ', 1)[1]
-            response = requests.get(f'https://api.botcahx.eu.org/api/linkshort/tinyurl?link={a}&apikey=moire')
+        await status.edit_text(
+            "✅ <b>Tautan berhasil diperpendek.</b>\n"
+            f"<code>{escape(body)}</code>"
+        )
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Gagal memperpendek tautan: <code>{escape(str(error)[:300])}</code>"
+        )
 
-            try:
-                if "result" in response.json():
-                    x = response.json()["result"]                  
-                    await prs.edit(
-                      f"{x}"
-                    )
-                else:
-                    await message.reply_text("No 'results' key found in the response.")
-            except KeyError:
-                await message.reply_text("Error accessing the response.")
-    except Exception as e:
-        await message.reply_text(f"{e}")
+
+@PY.UBOT("tinyurl")
+async def tinyurl(client, message):
+    await shorten_url(message)
 
 
 @PY.UBOT("bitly")
-@PY.TOP_CMD
-async def chat_gpt(client, message):
-    try:
-        await client.send_chat_action(message.chat.id, ChatAction.TYPING)
-
-        if len(message.command) < 2:
-            await message.reply_text(
-                "<emoji id=5019523782004441717>❌</emoji>mohon gunakan format\ncontoh : .bitly https://google.com"
-            )
-        else:
-            prs = await message.reply_text(f"<emoji id=5071138963800982678>😎</emoji> Proses....")
-            a = message.text.split(' ', 1)[1]
-            response = requests.get(f'https://api.botcahx.eu.org/api/linkshort/bitly?link={a}&apikey=moire')
-
-            try:
-                if "result" in response.json():
-                    x = response.json()["result"]                  
-                    await prs.edit(
-                      f"{x}"
-                    )
-                else:
-                    await message.reply_text("No 'results' key found in the response.")
-            except KeyError:
-                await message.reply_text("Error accessing the response.")
-    except Exception as e:
-        await message.reply_text(f"{e}")
-        
+async def bitly(client, message):
+    await shorten_url(message)
