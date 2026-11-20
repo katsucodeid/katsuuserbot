@@ -53,6 +53,9 @@ async def mediafire_download(client, message):
                 raise RuntimeError(
                     "Tautan unduhan langsung tidak ditemukan. File mungkin privat, dihapus, atau halaman MediaFire berubah."
                 )
+            direct_host = urlparse(direct_url).hostname or ""
+            if not (direct_host == "mediafire.com" or direct_host.endswith(".mediafire.com")):
+                raise RuntimeError("Host unduhan tidak sesuai dengan domain MediaFire.")
 
             with tempfile.TemporaryDirectory(prefix="katsu_mediafire_") as folder:
                 filename = button.get_text(" ", strip=True) or "mediafire_file"
