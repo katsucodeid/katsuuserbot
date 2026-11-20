@@ -1,5 +1,4 @@
 import asyncio
-import asyncio
 from PyroUbot import *
 
 __MODULE__ = "ᴀɴɪᴍᴀsɪ 3"
