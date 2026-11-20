@@ -50,7 +50,7 @@ async def shorten_url(message):
         )
 
 
-@PY.UBOT("tinyurl")
+@PY.UBOT("tinyurl|cuttly")
 async def tinyurl(client, message):
     await shorten_url(message)
 
