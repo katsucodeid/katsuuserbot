@@ -1,38 +1,86 @@
-import requests
+import asyncio
+import ipaddress
+import socket
+from html import escape
+from urllib.parse import urljoin, urlparse
+
+import aiohttp
+
 from PyroUbot import *
+
 
 __MODULE__ = "ᴄᴇᴋ ʀᴇᴅɪʀᴇᴄᴛ"
 __HELP__ = """
-<b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ ᴄᴇᴋ ʀᴇᴅɪʀᴇᴄᴛ ⦫</b>
-<blockquote>⎆ perintah :
-ᚗ <code>{0}redirect</code> url
-⊶ Untuk mengecek link asli shorturl.</blockquote>
+<blockquote><b>Cek Redirect URL</b>
+Perintah: <code>{0}redirect [url]</code>
+Memeriksa rantai redirect langsung tanpa API pihak ketiga.
+</blockquote>
 """
 
-@PY.UBOT("redirect")
-async def cek_redirect(client, message):
-    if len(message.command) < 2:
-        return await message.reply("**Usage:** `.cekredirect <url>`\nContoh: `.cekredirect https://tinyurl.com/bdtf7se9`")
 
-    url = message.command[1]
-    api_url = f"https://api.botcahx.eu.org/api/tools/cekredirect?url={url}&apikey=moire"
+async def ensure_public_host(url):
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("URL harus menggunakan http atau https.")
+
+    host = parsed.hostname
+    try:
+        addresses = [ipaddress.ip_address(host)]
+    except ValueError:
+        loop = asyncio.get_running_loop()
+        infos = await loop.getaddrinfo(
+            host, parsed.port or (443 if parsed.scheme == "https" else 80),
+            type=socket.SOCK_STREAM,
+        )
+        addresses = [ipaddress.ip_address(info[4][0]) for info in infos]
+
+    if not addresses or any(not address.is_global for address in addresses):
+        raise ValueError("URL menuju alamat IP non-publik dan ditolak demi keamanan.")
+
+
+@PY.UBOT("redirect")
+async def check_redirect(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text(
+            "Contoh: <code>.redirect https://tinyurl.com/example</code>"
+        )
+
+    current = message.command[1].strip()
+    status = await message.reply_text("🔎 Memeriksa rantai redirect...")
+    timeout = aiohttp.ClientTimeout(total=20)
+    headers = {"User-Agent": "KatsuUserbot/1.0", "Range": "bytes=0-0"}
+    hops = []
 
     try:
-        response = requests.get(api_url)
-        if response.status_code == 200:
-            data = response.json()
-            if data.get("status"):
-                hasil = data.get("result", [])
-                teks = f"🔍 **Hasil Redirect:**\n\n"
-                for idx, item in enumerate(hasil, 1):
-                    teks += f"**{idx}.** `{item['url']}`"
-                    if "status" in item:
-                        teks += f"-> `{item['status']}`"
-                    teks += "\n"
-                await message.reply(f"<blockquote>{teks}</blockquote>")
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+            for index in range(10):
+                await ensure_public_host(current)
+                async with session.head(current, allow_redirects=False) as response:
+                    code = response.status
+                    location = response.headers.get("Location")
+
+                if code in (403, 405, 501):
+                    async with session.get(current, allow_redirects=False) as response:
+                        code = response.status
+                        location = response.headers.get("Location")
+
+                hops.append((current, code))
+                if code in (301, 302, 303, 307, 308) and location:
+                    current = urljoin(current, location)
+                    continue
+                break
             else:
-                await message.reply("⚠️ Gagal mengambil data redirect.")
-        else:
-            await message.reply("❌ API tidak dapat diakses, coba lagi nanti.")
-    except Exception as e:
-        await message.reply(f"🚨 Terjadi kesalahan:\n`{str(e)}`")
+                raise RuntimeError("Melebihi batas 10 redirect.")
+
+        lines = ["🔗 <b>RANTAI REDIRECT</b>"]
+        for index, (target, code) in enumerate(hops, 1):
+            lines.append(
+                f"\n{index}. HTTP <code>{code}</code>\n<code>{escape(target[:500])}</code>"
+            )
+        lines.append(f"\n<b>URL akhir:</b>\n<code>{escape(current[:900])}</code>")
+        await status.edit_text("\n".join(lines), disable_web_page_preview=True)
+
+    except Exception as error:
+        await status.edit_text(
+            f"❌ Tidak dapat memeriksa URL: <code>{escape(str(error)[:300])}</code>"
+        )
