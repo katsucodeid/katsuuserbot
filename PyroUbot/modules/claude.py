@@ -7,7 +7,7 @@ __HELP__ = """
 <blockquote><b>Claude alias</b>
 • <code>{0}claude [pesan]</code>
 
-Perintah .claude [pesan]. Alias percakapan lokal Katsu; tidak memakai layanan Claude.
+Alias percakapan lokal Katsu; tidak memakai layanan Claude.
 Konteks percakapan dibagikan dengan .chat, .ai, dan .ask.
 </blockquote>
 """
