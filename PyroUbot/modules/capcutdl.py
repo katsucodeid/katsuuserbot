@@ -1,16 +1,16 @@
-from pyrogram import Client, filters
-import requests
+from html import escape
+from urllib.parse import urlparse
+
 from PyroUbot import *
+
 
 __MODULE__ = "ᴄᴀᴘᴄᴜᴛ ᴅʟ"
 __HELP__ = """
-<b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ ᴄᴀᴘᴄᴜᴛ ᴅʟ ⦫</b>
-<blockquote>
-⎆ perintah :
-ᚗ <code>{0}capdl</code> Link
+<blockquote><b>CapCut template helper</b>
+Perintah: <code>{0}capdl [link CapCut]</code>
 
-⎆ ᴘᴇɴᴊᴇʟᴀsᴀɴ:
-⊶ Download template capcut.
+Membagikan tautan resmi CapCut dan petunjuk membuka template.
+Pengunduhan otomatis template tidak disediakan karena CapCut tidak menyediakan API publik gratis untuk mengambil video template.
 </blockquote>
 """
 
@@ -18,28 +18,24 @@ __HELP__ = """
 @PY.UBOT("capdl")
 async def capcut_download(client, message):
     if len(message.command) < 2:
-        await message.reply_text("Gunakan format: /capdl [URL CapCut]")
-        return
-    
-    url = message.command[1]
-    processing_msg = await message.reply_text("🔄 Memproses permintaan, harap tunggu...")
-    
-    response = requests.get(f"https://api.botcahx.eu.org/api/download/capcut?url={url}&apikey=moire")
-    data = response.json()
-    
-    if not data.get("status"):
-        await processing_msg.edit_text("❌ Gagal mengambil data. Pastikan URL valid.")
-        return
-    
-    video_url = data["result"]["video"]
-    thumbnail_url = data["result"]["thumbnail"]
-    title = data["result"].get("short_title", "CapCut Video")
-    author = data["result"].get("author", {}).get("name", "Unknown")
-    
-    await message.reply_video(
-        video=video_url,
-        thumb=thumbnail_url,
-        caption=f"**{title}**\n👤 Pembuat: {author}\n🔗 [Sumber]({url})",
+        return await message.reply_text(
+            "Gunakan format: <code>.capdl https://www.capcut.com/t/...</code>"
+        )
+
+    url = message.command[1].strip()
+    parsed = urlparse(url)
+    host = parsed.hostname or ""
+    if parsed.scheme not in ("http", "https") or not (
+        host == "capcut.com" or host.endswith(".capcut.com")
+    ):
+        return await message.reply_text("Tautan harus berasal dari situs resmi CapCut.")
+
+    await message.reply_text(
+        "🎬 <b>Tautan template CapCut</b>\n\n"
+        f'<a href="{escape(url, quote=True)}">Buka template di CapCut</a>\n\n'
+        "Untuk menyimpan video template: buka tautan melalui aplikasi CapCut di ponsel, "
+        "pilih <b>Gunakan template</b> atau buka pratinjau, lalu gunakan opsi <b>Simpan video</b> jika tersedia.\n\n"
+        "<i>Catatan: fitur template komunitas dan pengalihan template terutama didukung di aplikasi seluler. "
+        "Ketersediaan dapat berbeda menurut wilayah dan akun.</i>",
+        disable_web_page_preview=False,
     )
-    
-    await processing_msg.delete()
