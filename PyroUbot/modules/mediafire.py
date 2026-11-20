@@ -1,68 +1,84 @@
-from pyrogram import Client, filters
-import requests
+import asyncio
 import os
-import mimetypes
+import tempfile
+from html import escape
+from urllib.parse import urlparse
+
+from yt_dlp import YoutubeDL
+
 from PyroUbot import *
+
 
 __MODULE__ = "ᴍᴇᴅɪᴀғɪʀᴇ"
 __HELP__ = """
-<b>⦪ ʙᴀɴᴛᴜᴀɴ ᴜɴᴛᴜᴋ ᴍᴇᴅɪᴀғɪʀᴇ ⦫</b>
+<blockquote><b>MediaFire downloader</b>
+• <code>{0}mf [link MediaFire]</code>
+• <code>{0}mediafire [link MediaFire]</code>
 
-<blockquote><b>⎆ perintah :
-ᚗ <code>{0}mf</code> link
-⊷ Download link mediadire</b></blockquote>
+Mengunduh file publik menggunakan yt-dlp tanpa API perantara atau API key.
+Batas ukuran file: 50 MB.
+</blockquote>
 """
 
+
+def _download_mediafire(url, folder):
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 25,
+        "retries": 2,
+        "max_filesize": 50 * 1024 * 1024,
+        "outtmpl": os.path.join(folder, "%(title).150B [%(id)s].%(ext)s"),
+    }
+    with YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=True)
+
+    files = [
+        os.path.join(folder, name)
+        for name in os.listdir(folder)
+        if not name.endswith((".part", ".ytdl", ".json"))
+    ]
+    if not files:
+        raise RuntimeError("Tidak ada file yang berhasil diunduh.")
+    path = max(files, key=os.path.getsize)
+    if os.path.getsize(path) > 50 * 1024 * 1024:
+        raise RuntimeError("Ukuran file melebihi batas 50 MB.")
+    return path, info
+
+
 @PY.UBOT("mediafire|mf")
-async def _(client, message):
-    args = message.text.split(" ", 1)
+async def mediafire_download(client, message):
+    if len(message.command) < 2:
+        return await message.reply_text("Gunakan <code>.mf https://www.mediafire.com/file/...</code>.")
 
-    if len(args) < 2:
-        await message.reply_text("❌ Harap kirimkan URL Mediafire dengan format:\n`.mediafire <url_mediafire>`", quote=True)
-        return
+    url = message.command[1].strip()
+    host = urlparse(url).hostname or ""
+    if urlparse(url).scheme not in ("http", "https") or not (
+        host == "mediafire.com" or host.endswith(".mediafire.com")
+    ):
+        return await message.reply_text("Tautan harus berasal dari MediaFire.")
 
-    mediafire_url = args[1]
-    api_url = f"https://api.botcahx.eu.org/api/dowloader/mediafire?url={mediafire_url}&apikey=moire"
-
+    status = await message.reply_text("📥 Sedang mengambil file dari MediaFire...")
     try:
-        response = requests.get(api_url)
-        data = response.json()
-
-        if data.get("status") and "result" in data:
-            file_info = data["result"]
-            filename = file_info["filename"]
-            filesize = file_info["filesize"]
-            file_url = file_info["url"]
-
-            downloading_msg = await message.reply_text(f"📥 Mengunduh **{filename}** ({filesize})...", quote=True)
-
-            file_path = f"./{filename}"
-            file_response = requests.get(file_url, stream=True)
-
-            with open(file_path, "wb") as file:
-                for chunk in file_response.iter_content(chunk_size=1024):
-                    if chunk:
-                        file.write(chunk)
-
-            mime_type, _ = mimetypes.guess_type(file_path)
-
-            if mime_type:
-                if mime_type.startswith("image"):
-                    await message.reply_photo(file_path, caption=f"✅ **Gambar berhasil diunduh!**\n📂 **Nama:** `{filename}`\n📦 **Ukuran:** `{filesize}`")
-                elif mime_type.startswith("video"):
-                    await message.reply_video(file_path, caption=f"✅ **Video berhasil diunduh!**\n📂 **Nama:** `{filename}`\n📦 **Ukuran:** `{filesize}`")
-                elif mime_type.startswith("audio"):
-                    await message.reply_audio(file_path, caption=f"✅ **Audio berhasil diunduh!**\n📂 **Nama:** `{filename}`\n📦 **Ukuran:** `{filesize}`")
-                else:
-                    await message.reply_document(file_path, caption=f"✅ **File berhasil diunduh!**\n📂 **Nama:** `{filename}`\n📦 **Ukuran:** `{filesize}`")
-            else:
-                await message.reply_document(file_path, caption=f"✅ **File berhasil diunduh!**\n📂 **Nama:** `{filename}`\n📦 **Ukuran:** `{filesize}`")
-
-            os.remove(file_path)
-
-            await downloading_msg.delete()
-        else:
-            await message.reply_text("⚠️ Gagal mendapatkan informasi file dari Mediafire.", quote=True)
-    except Exception as e:
-        await message.reply_text(f"❌ Terjadi kesalahan:\n`{str(e)}`", quote=True)
-        
+        with tempfile.TemporaryDirectory(prefix="katsu_mediafire_") as folder:
+            path, info = await asyncio.to_thread(_download_mediafire, url, folder)
+            filename = os.path.basename(path)
+            size = os.path.getsize(path) / (1024 * 1024)
+            await client.send_document(
+                message.chat.id,
+                path,
+                file_name=filename,
+                caption=(
+                    f"✅ <b>File berhasil diunduh</b>\n"
+                    f"Nama: <code>{escape(filename)}</code>\n"
+                    f"Ukuran: <b>{size:.2f} MB</b>"
+                ),
+                reply_to_message_id=message.id,
+            )
+        await status.delete()
+    except Exception as error:
+        await status.edit_text(
+            "❌ Gagal mengunduh file. Pastikan tautan publik dan file tidak melebihi 50 MB. "
+            f"Detail: <code>{escape(str(error)[:300])}</code>"
+        )
