@@ -14,12 +14,11 @@ KatsuDroid adalah modul percakapan lokal untuk KatsuUserbot. Inferensi berjalan 
 
 Jalankan:
 
-`bash
+```bash
 free -h
 nproc
 df -h
-`
-
+```
 RAM yang tersedia untuk model adalah RAM setelah dikurangi kebutuhan OS, MongoDB, dan KatsuUserbot. Jangan memilih model hanya berdasarkan ukuran file: bobot model, KV cache, context length, dan buffer inference juga menggunakan RAM.
 
 Pedoman awal konservatif (bukan jaminan performa):
@@ -37,11 +36,10 @@ Model kecil dapat menjawab bahasa Indonesia sederhana, tetapi kemampuan memahami
 
 Dari direktori repo:
 
-`bash
+```bash
 chmod +x scripts/install_katsudroid.sh
 bash scripts/install_katsudroid.sh
-`
-
+```
 Script ini membangun runtime CPU untuk Debian/Ubuntu. Proses build memerlukan koneksi internet, compiler, CMake, dan ruang disk. Model tidak diunduh otomatis.
 
 Dokumentasi runtime: https://github.com/ggml-org/llama.cpp/tree/master/tools/server
@@ -56,17 +54,16 @@ Pilih file GGUF *Instruct* yang:
 
 Letakkan file, misalnya, di:
 
-`text
+```text
 /home/USERNAME/katsudroid/models/model-instruct-q4.gguf
-`
-
+```
 Jangan commit file model ke GitHub. Ukurannya besar dan lisensi model tetap berlaku.
 
 ## 4. Jalankan server lokal
 
 Contoh (ubah path sesuai file model):
 
-`bash
+```bash
 mkdir -p "$HOME/katsudroid/models"
 llama-server \
   -m "$HOME/katsudroid/models/model-instruct-q4.gguf" \
@@ -74,21 +71,19 @@ llama-server \
   --port 8081 \
   -c 2048 \
   -np 1
-`
-
+```
 `-np 1` membatasi satu slot inferensi agar penggunaan RAM lebih terkendali. Jangan mengubah host menjadi `0.0.0.0` atau membuka port 8081 ke internet. Server lokal ini tidak memerlukan API key karena hanya diakses melalui loopback; jangan mem-proxy endpoint tanpa autentikasi.
 
 Tes:
 
-`bash
+```bash
 curl http://127.0.0.1:8081/health
-`
-
+```
 ## 5. Konfigurasi KatsuUserbot
 
 Tambahkan ke `.env`:
 
-`env
+```env
 KATSU_MODEL_PATH=/home/USERNAME/katsudroid/models/model-instruct-q4.gguf
 KATSU_LLM_URL=http://127.0.0.1:8081
 KATSU_LLM_MODEL=local
@@ -96,8 +91,7 @@ KATSU_MAX_TOKENS=384
 KATSU_TEMPERATURE=0.7
 KATSU_HISTORY_TURNS=4
 KATSU_TIMEOUT=180
-`
-
+```
 Restart KatsuUserbot setelah mengubah konfigurasi. Modul KatsuDroid otomatis terdeteksi oleh loader plugin.
 
 ## 6. Perintah Telegram
