@@ -342,7 +342,7 @@ async def katsudroid_handler(client, message):
                     oldest_key = next(iter(_HISTORY))
                     if oldest_key != key:
                         _HISTORY.pop(oldest_key, None)
-                await status.edit_text(html.escape(answer[:3900]))
+            await status.edit_text(html.escape(answer[:3900]))
         except asyncio.TimeoutError:
             await status.edit_text("⏳ Model membutuhkan waktu terlalu lama. Coba pertanyaan lebih singkat atau gunakan model yang lebih ringan.")
         except aiohttp.ClientError:
