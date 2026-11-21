@@ -80,6 +80,37 @@ async def _(client, message):
     user_id = message.from_user.id
     try:
         ubot.set_language_cache(user_id, await get_lang(user_id, scope="user"), scope="user")
+        # Animasi berlangsung pada satu pesan yang terus diedit, bukan mengirim
+        # banyak pesan. Pesan ini dihapus sebelum menu /start yang sebenarnya dikirim.
+        progress = await bot.send_message(
+            user_id,
+            "╭━━━━━━━━━━━━━━━━━━╮\n"
+            "   <b>KATSU CONNECT</b>\n"
+            "╰━━━━━━━━━━━━━━━━━━╯\n\n"
+            "◌ Menghubungkan ke server Telegram...",
+        )
+        animation_frames = [
+            "◌ Menghubungkan ke server Telegram...\n\n<code>[░░░░░░░░░░] 10%</code>",
+            "◔ Memeriksa koneksi dan sesi bot...\n\n<code>[██░░░░░░░░] 30%</code>",
+            "◑ Menyiapkan modul dan layanan...\n\n<code>[█████░░░░░] 55%</code>",
+            "◕ Menyinkronkan fitur yang tersedia...\n\n<code>[████████░░] 80%</code>",
+            "● Koneksi siap. Menyusun menu utama...\n\n<code>[██████████] 100%</code>",
+        ]
+        try:
+            for frame in animation_frames:
+                await progress.edit_text(
+                    "╭━━━━━━━━━━━━━━━━━━╮\n"
+                    "   <b>KATSU CONNECT</b>\n"
+                    "╰━━━━━━━━━━━━━━━━━━╯\n\n"
+                    + frame
+                )
+                await asyncio.sleep(0.75)
+        finally:
+            try:
+                await progress.delete()
+            except Exception:
+                pass
+
         buttons = BTN.START(message)
         msg = await MSG.START(message)
         pantek = "https://files.catbox.moe/pbdno4.jpg"
