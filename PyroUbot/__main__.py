@@ -77,13 +77,14 @@ async def main():
     for _ubot in await get_userbots():
         ubot_ = Ubot(**_ubot)
         try:
-            await asyncio.wait_for(ubot_.start(), timeout=10)
+            await asyncio.wait_for(ubot_.start(), timeout=30)
         except asyncio.TimeoutError:
-            await remove_ubot(int(_ubot["name"]))
-            print(f"[ɪɴғᴏ]: {int(_ubot['name'])} ᴛɪᴅᴀᴋ ᴅᴀᴘᴀᴛ ᴍᴇʀᴇsᴘᴏɴᴇ")
+            # Gangguan jaringan sementara tidak boleh menghapus kredensial userbot.
+            print(f"[ɪɴғᴏ]: {int(_ubot['name'])} timeout saat startup; data login tetap disimpan.")
         except Exception as error:
-            await remove_ubot(int(_ubot["name"]))
-            print(f"[ɪɴғᴏ]: {int(_ubot['name'])} ɢᴀɢᴀʟ ᴅɪᴍᴜʟᴀɪ: {error}")
+            # Pertahankan session di database agar pengguna dapat mencoba lagi setelah
+            # memperbaiki jaringan atau konfigurasi akun.
+            print(f"[ɪɴғᴏ]: {int(_ubot['name'])} gagal dimulai; data login tetap disimpan: {error}")
 
     await bash("rm -rf *session*")
     await asyncio.gather(loadPlugins(), installPeer(), expiredUserbots())
