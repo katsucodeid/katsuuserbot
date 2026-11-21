@@ -1,12 +1,97 @@
 import asyncio
+import html
 import json
+import platform
 import signal
+import socket
+import sys
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from PyroUbot import *
 
 
 RESTART_NOTICE = Path(__file__).resolve().parent.parent / ".katsu_restart_notice.json"
+
+
+def _get_memory_info():
+    """Return total and available memory in GiB when the host exposes /proc."""
+    try:
+        values = {}
+        with open("/proc/meminfo", encoding="utf-8") as memory_file:
+            for line in memory_file:
+                key, value = line.split(":", 1)
+                if key in ("MemTotal", "MemAvailable"):
+                    values[key] = int(value.strip().split()[0])
+        total = values.get("MemTotal")
+        available = values.get("MemAvailable")
+        if total is None:
+            return "Tidak tersedia"
+        result = f"{total / 1024 / 1024:.2f} GB total"
+        if available is not None:
+            result += f" · {available / 1024 / 1024:.2f} GB tersedia"
+        return result
+    except (OSError, ValueError):
+        return "Tidak tersedia"
+
+
+def _get_pyrogram_version():
+    try:
+        return version("Pyrogram")
+    except PackageNotFoundError:
+        try:
+            import pyrogram
+            return getattr(pyrogram, "__version__", "Tidak diketahui")
+        except Exception:
+            return "Tidak diketahui"
+
+
+def _build_startup_notice():
+    try:
+        os_name = platform.freedesktop_os_release().get("PRETTY_NAME", platform.platform())
+    except (AttributeError, OSError):
+        os_name = platform.platform()
+
+    hostname = socket.gethostname() or "Tidak diketahui"
+    architecture = platform.machine() or "Tidak diketahui"
+    cpu_count = os.cpu_count() or "Tidak diketahui"
+
+    return (
+        "🟢 <b>KATSU USERBOT BERHASIL DIAKTIFKAN</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "<b>Runtime</b>\n"
+        f"• Python: <code>{html.escape(platform.python_version())}</code>\n"
+        f"• Pyrogram: <code>{html.escape(_get_pyrogram_version())}</code>\n"
+        f"• Interpreter: <code>{html.escape(sys.executable)}</code>\n\n"
+        "<b>Informasi VPS</b>\n"
+        f"• Hostname: <code>{html.escape(hostname)}</code>\n"
+        f"• Sistem operasi: <code>{html.escape(os_name)}</code>\n"
+        f"• Kernel: <code>{html.escape(platform.release())}</code>\n"
+        f"• Arsitektur: <code>{html.escape(architecture)}</code>\n"
+        f"• CPU: <code>{cpu_count} core/logical processor</code>\n"
+        f"• RAM: <code>{html.escape(_get_memory_info())}</code>\n\n"
+        "✅ Bot utama sudah online dan proses pemuatan startup selesai."
+    )
+
+
+async def send_startup_notice():
+    owner_ids = list(dict.fromkeys(int(owner_id) for owner_id in OWNER_IDS if owner_id))
+    if not owner_ids:
+        print("[STARTUP NOTICE] OWNER_ID/OWNER_IDS belum diatur; notifikasi dilewati.")
+        return
+
+    notice = _build_startup_notice()
+    for owner_id in owner_ids:
+        try:
+            await bot.send_message(
+                owner_id,
+                notice,
+                disable_web_page_preview=True,
+            )
+            print(f"[STARTUP NOTICE] Notifikasi berhasil dikirim ke owner {owner_id}.")
+        except Exception as error:
+            # Kegagalan mengirim ke satu owner tidak boleh menghambat startup.
+            print(f"[STARTUP NOTICE] Gagal mengirim ke owner {owner_id}: {error}")
 
 
 async def send_restart_notice():
@@ -89,7 +174,8 @@ async def main():
     await bash("rm -rf *session*")
     await asyncio.gather(loadPlugins(), installPeer(), expiredUserbots())
 
-    # Kirim konfirmasi hanya setelah bot utama, userbot, dan plugin selesai dimuat.
+    # Kirim laporan runtime dan VPS setelah komponen startup selesai dimuat.
+    await send_startup_notice()
     await send_restart_notice()
 
     stop_event = asyncio.Event()
