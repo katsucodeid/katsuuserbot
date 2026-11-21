@@ -11,8 +11,13 @@ echo "== KatsuDroid V.0.0.1: pemeriksaan VPS =="
 free -h 2>/dev/null || true
 echo "CPU: $(nproc 2>/dev/null || echo unknown) core"
 df -h "${HOME}" | tail -n 1
-sudo apt-get update
-sudo apt-get install -y build-essential cmake git libcurl4-openssl-dev
+if [ "$(id -u)" -eq 0 ]; then
+  SUDO=""
+else
+  SUDO="sudo"
+fi
+$SUDO apt-get update
+$SUDO apt-get install -y build-essential cmake git libcurl4-openssl-dev
 mkdir -p "${ROOT}" "${BIN}" "${HOME}/katsudroid/models"
 if [ ! -d "${SRC}/.git" ]; then
   git clone --depth 1 https://github.com/ggml-org/llama.cpp.git "${SRC}"
