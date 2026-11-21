@@ -1,7 +1,7 @@
 from datetime import datetime
 from html import escape
 
-from pyrogram.enums import ParseMode
+from pyrogram.enums import ChatType, ParseMode
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from PyroUbot import *
@@ -17,7 +17,7 @@ Perintah : <code>{0}logger off</code>
 Menonaktifkan logger chat (grup tetap ada, tapi tidak menerima log).
 
 Perintah : <code>{0}logger status</code>
-Melihat status logger chat saat ini.\n\nLogger hanya merekam pesan pribadi masuk dan pesan grup yang menyebut/menandai akun userbot.</b></blockquote>
+Melihat status logger chat saat ini.\\n\\nLogger hanya merekam pesan pribadi masuk dan pesan grup yang menyebut/menandai akun userbot.</b></blockquote>
 """
 
 LOGGER_CHAT_ID_KEY = "LOGGER_CHAT_ID"
@@ -25,14 +25,31 @@ LOGGER_CHAT_ENABLED_KEY = "LOGGER_CHAT_ENABLED"
 LOGGER_CHAT_TITLE = "KatsuCode Logger Chat"
 
 
+def _normalize_logged_text(value):
+    """Convert escaped newline sequences into real line breaks for readable logs."""
+    text = str(value or "")
+    return (
+        text.replace("\\r\\n", "\n")
+        .replace("\\n", "\n")
+        .replace("\\r", "\n")
+    )
+
+
 def _sender_info(message):
-    """Return a display name, a safe Telegram profile URL and sender ID."""
+    """Return a display name, a useful Telegram deep link and sender ID."""
     user = getattr(message, "from_user", None)
     if user:
         name = " ".join(
             part for part in (user.first_name, user.last_name or "") if part
         ).strip() or "Pengguna Telegram"
-        return name, f"tg://user?id={user.id}", user.id
+
+        chat = getattr(message, "chat", None)
+        if getattr(chat, "type", None) == ChatType.PRIVATE:
+            # Opens this exact incoming private message, not just the user's profile.
+            url = f"tg://openmessage?user_id={user.id}&message_id={message.id}"
+        else:
+            url = f"tg://user?id={user.id}"
+        return name, url, user.id
 
     sender_chat = getattr(message, "sender_chat", None)
     if sender_chat:
@@ -55,7 +72,7 @@ def _message_link(message):
 def _navigation_markup(message, sender_url):
     buttons = []
     if sender_url:
-        buttons.append(InlineKeyboardButton("👤 Profil pengirim", url=sender_url))
+        buttons.append(InlineKeyboardButton("👤 Buka pengirim", url=sender_url))
 
     chat_link = _message_link(message)
     if chat_link:
@@ -122,7 +139,7 @@ async def build_log_header(message):
 
 async def _send_text(client, logger_chat_id, message, text):
     header, sender_url = await build_log_header(message)
-    raw_text = str(text or "")
+    raw_text = _normalize_logged_text(text)
     markup = _navigation_markup(message, sender_url)
 
     # Telegram membatasi satu pesan teks. Pecah pesan panjang agar tidak hilang.
@@ -144,7 +161,7 @@ async def _send_text(client, logger_chat_id, message, text):
 async def reupload_with_colong_logic(client, logger_chat_id, message):
     header, sender_url = await build_log_header(message)
     markup = _navigation_markup(message, sender_url)
-    caption = escape(str(message.caption or "")[:350])
+    caption = escape(_normalize_logged_text(message.caption or "")[:350])
     full_caption = f"{header}\n\n{caption}".strip()[:1024]
 
     media_path = None
