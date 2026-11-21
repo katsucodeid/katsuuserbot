@@ -60,3 +60,17 @@ Riwayat percakapan disimpan sementara di RAM proses userbot (per chat dan pengir
 4. Model dapat keliru pada fakta, instruksi rumit, atau jawaban panjang. Informasi terbaru tidak tersedia tanpa sumber eksternal.
 5. Jika RAM VPS kurang dari 8 GB, jangan memaksakan model ini. Periksa spesifikasi VPS terlebih dahulu dan pilih model yang lebih kecil pada versi berikutnya.
 6. KatsuDroid hanya dapat digunakan setelah runtime lokal berjalan. Perintah `.kd status` membantu memeriksa statusnya.
+
+## Menjalankan otomatis dengan systemd (opsional)
+
+Setelah runtime dan model berhasil dijalankan manual minimal sekali, salin template service dan sesuaikan nama pengguna serta lokasi clone:
+
+```bash
+sudo cp scripts/katsudroid.service.example /etc/systemd/system/katsudroid.service
+sudo nano /etc/systemd/system/katsudroid.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now katsudroid
+sudo systemctl status katsudroid
+```
+
+Ganti setiap `YOUR_LINUX_USER` dengan user Linux VPS dan sesuaikan path jika repo tidak berada di `/home/USER/katsuuserbot`. Service memakai user Linux tersebut, bukan root, dan hanya bind ke loopback.
