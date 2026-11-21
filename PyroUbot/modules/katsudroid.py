@@ -57,7 +57,7 @@ _MATH_RE = re.compile(r"\d")
 def _normalise_math(text):
     value = _words_to_numbers(text.lower().strip())
     value = re.sub(r"\b(berapa hasil|berapa|hitung|kalkulasikan|tolong hitung|tolong|coba|kalau|jika|hasil dari|adalah)\b", " ", value)
-    value = re.sub(r"\\b(?:berapa|hasilnya|dong|ya)\\??$", " ", value)
+    value = re.sub(r"\b(?:berapa|hasilnya|dong|ya)\??$", " ", value)
     value = re.sub(r"\bakar kuadrat dari\s*(\d+(?:[.,]\d+)?)", r"sqrt(\1)", value)
     value = re.sub(r"\b(\d+(?:[.,]\d+)?)\s*(?:persen|percent)\s+dari\s+(\d+(?:[.,]\d+)?)\b", r"(\1/100)*\2", value)
     value = re.sub(r"(\d+(?:[.,]\d+)?)\s*%\s*dari\s*(\d+(?:[.,]\d+)?)", r"(\1/100)*\2", value)
@@ -162,14 +162,14 @@ def _words_to_numbers(text):
     result = text
     for phrase, tens in sorted(_TENS.items(), key=lambda item: len(item[0]), reverse=True):
         result = re.sub(
-            rf"(?<![\\w]){re.escape(phrase)}\\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\\w])",
+            rf"(?<![\w]){re.escape(phrase)}\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\w])",
             lambda match: str(tens + _WORDS[match.group(1)]),
             result,
         )
     for phrase in sorted(_TENS, key=len, reverse=True):
-        result = re.sub(rf"(?<![\\w]){re.escape(phrase)}(?![\\w])", str(_TENS[phrase]), result)
+            rf"(?<![\w]){re.escape(phrase)}\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\w])",
     for phrase in sorted(_WORDS, key=len, reverse=True):
-        result = re.sub(rf"(?<![\\w]){re.escape(phrase)}(?![\\w])", str(_WORDS[phrase]), result)
+            rf"(?<![\w]){re.escape(phrase)}\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\w])",
     return result
 
 
