@@ -1,6 +1,8 @@
 from datetime import datetime
+from html import escape
 
-from pyrogram import filters
+from pyrogram.enums import ParseMode
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from PyroUbot import *
 
@@ -23,19 +25,62 @@ LOGGER_CHAT_ENABLED_KEY = "LOGGER_CHAT_ENABLED"
 LOGGER_CHAT_TITLE = "KatsuCode Logger Chat"
 
 
-def _sender_name(message):
-    if message.from_user:
-        full_name = f"{message.from_user.first_name} {message.from_user.last_name or ''}".strip()
-        return full_name, message.from_user.id
-    if message.sender_chat:
-        return message.sender_chat.title, message.sender_chat.id
-    return "Unknown", 0
+def _sender_info(message):
+    """Return a display name, a safe Telegram profile URL and sender ID."""
+    user = getattr(message, "from_user", None)
+    if user:
+        name = " ".join(
+            part for part in (user.first_name, user.last_name or "") if part
+        ).strip() or "Pengguna Telegram"
+        return name, f"tg://user?id={user.id}", user.id
+
+    sender_chat = getattr(message, "sender_chat", None)
+    if sender_chat:
+        name = sender_chat.title or "Channel/Grup"
+        username = getattr(sender_chat, "username", None)
+        url = f"https://t.me/{username}" if username else None
+        return name, url, sender_chat.id
+
+    return "Pengirim tidak diketahui", None, 0
+
+
+def _message_link(message):
+    """Get a Telegram deep link to the original message when Telegram exposes one."""
+    try:
+        return message.link
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _navigation_markup(message, sender_url):
+    buttons = []
+    if sender_url:
+        buttons.append(InlineKeyboardButton("👤 Profil pengirim", url=sender_url))
+
+    chat_link = _message_link(message)
+    if chat_link:
+        buttons.append(InlineKeyboardButton("💬 Buka chat / pesan asal", url=chat_link))
+    else:
+        chat = getattr(message, "chat", None)
+        username = getattr(chat, "username", None)
+        if username:
+            buttons.append(
+                InlineKeyboardButton("💬 Buka grup", url=f"https://t.me/{username}")
+            )
+
+    return InlineKeyboardMarkup([buttons]) if buttons else None
 
 
 async def get_or_create_logger_group(client):
     logger_chat_id = await get_vars(client.me.id, LOGGER_CHAT_ID_KEY)
     if logger_chat_id:
-        return int(logger_chat_id)
+        try:
+            chat = await client.get_chat(int(logger_chat_id))
+            return int(chat.id)
+        except Exception as error:
+            # A deleted/inaccessible logger group must not silently disable logging.
+            print(f"[LOGGER CHAT] Grup tersimpan tidak dapat diakses: {error}")
+            await remove_vars(client.me.id, LOGGER_CHAT_ID_KEY)
 
     created = await client.create_supergroup(
         LOGGER_CHAT_TITLE,
@@ -46,88 +91,111 @@ async def get_or_create_logger_group(client):
 
 
 async def build_log_header(message):
-    sender_name, sender_id = _sender_name(message)
-    chat_title = getattr(message.chat, "title", None) or "Private Chat"
-    chat_id = message.chat.id
-    msg_id = message.id
+    sender_name, sender_url, sender_id = _sender_info(message)
+    chat = getattr(message, "chat", None)
+    chat_title = getattr(chat, "title", None) or getattr(chat, "first_name", None) or "Private Chat"
+    chat_id = getattr(chat, "id", 0)
+    msg_id = getattr(message, "id", 0)
     timestamp = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
+
+    safe_sender = escape(str(sender_name))
+    safe_chat = escape(str(chat_title))
+    if sender_url:
+        sender_html = f'<a href="{escape(sender_url, quote=True)}">{safe_sender}</a>'
+    else:
+        sender_html = safe_sender
+
+    chat_link = _message_link(message)
+    if chat_link:
+        chat_html = f'<a href="{escape(chat_link, quote=True)}">{safe_chat}</a>'
+    else:
+        chat_html = safe_chat
+
     return (
         "<b>📥 LOGGER CHAT</b>\n"
         f"<b>Waktu:</b> <code>{timestamp}</code>\n"
-        f"<b>Pengirim:</b> {sender_name} (<code>{sender_id}</code>)\n"
-        f"<b>Chat:</b> {chat_title} (<code>{chat_id}</code>)\n"
+        f"<b>Pengirim:</b> {sender_html} (<code>{sender_id}</code>)\n"
+        f"<b>Chat:</b> {chat_html} (<code>{chat_id}</code>)\n"
         f"<b>Message ID:</b> <code>{msg_id}</code>"
+    ), sender_url
+
+
+async def _send_text(client, logger_chat_id, message, text):
+    header, sender_url = await build_log_header(message)
+    body = escape(str(text or ""))
+    return await safe_send(
+        client.send_message,
+        logger_chat_id,
+        f"{header}\n\n{body}",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+        reply_markup=_navigation_markup(message, sender_url),
     )
 
 
 async def reupload_with_colong_logic(client, logger_chat_id, message):
-    header = await build_log_header(message)
-    caption_tail = message.caption or ""
-    full_caption = f"{header}\n\n{caption_tail}".strip()
-    media_path = None
+    header, sender_url = await build_log_header(message)
+    markup = _navigation_markup(message, sender_url)
+    caption = escape(str(message.caption or ""))
+    full_caption = f"{header}\n\n{caption}".strip()[:1024]
 
+    media_path = None
     try:
         if message.text:
-            return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n{message.text}")
+            return await _send_text(client, logger_chat_id, message, message.text)
 
-        if message.photo:
-            media_path = await safe_download_media(client, message)
-            if not media_path:
-                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh photo untuk logger.</b>")
-            return await safe_send(client.send_photo, logger_chat_id, media_path, caption=full_caption)
-
-        if message.video:
-            media_path = await safe_download_media(client, message)
-            if not media_path:
-                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh video untuk logger.</b>")
-            return await safe_send(client.send_video, logger_chat_id, media_path, caption=full_caption)
-
-        if message.audio:
-            media_path = await safe_download_media(client, message)
-            if not media_path:
-                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh audio untuk logger.</b>")
-            return await safe_send(client.send_audio, logger_chat_id, media_path, caption=full_caption)
-
-        if message.voice:
-            media_path = await safe_download_media(client, message)
-            if not media_path:
-                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh voice untuk logger.</b>")
-            return await safe_send(client.send_voice, logger_chat_id, media_path, caption=full_caption)
-
-        if message.document:
-            media_path = await safe_download_media(client, message)
-            if not media_path:
-                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh document untuk logger.</b>")
-            return await safe_send(client.send_document, logger_chat_id, media_path, caption=full_caption)
-
-        if message.animation:
-            media_path = await safe_download_media(client, message)
-            if not media_path:
-                return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Gagal mengunduh animation untuk logger.</b>")
-            return await safe_send(client.send_animation, logger_chat_id, media_path, caption=full_caption)
+        media_methods = (
+            ("photo", "send_photo"),
+            ("video", "send_video"),
+            ("audio", "send_audio"),
+            ("voice", "send_voice"),
+            ("document", "send_document"),
+            ("animation", "send_animation"),
+        )
+        for attribute, method_name in media_methods:
+            if getattr(message, attribute, None):
+                media_path = await safe_download_media(client, message)
+                if not media_path:
+                    return await _send_text(
+                        client, logger_chat_id, message,
+                        f"Gagal mengunduh {attribute} untuk logger. Lihat log server untuk detail.",
+                    )
+                return await safe_send(
+                    getattr(client, method_name),
+                    logger_chat_id,
+                    media_path,
+                    caption=full_caption,
+                    parse_mode=ParseMode.HTML,
+                    reply_markup=markup,
+                )
 
         if message.sticker:
+            await _send_text(client, logger_chat_id, message, "Sticker diterima.")
             media_path = await safe_download_media(client, message)
-            await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Sticker diterima</b>")
-            if not media_path:
-                return None
-            return await safe_send(client.send_sticker, logger_chat_id, media_path)
+            if media_path:
+                return await safe_send(
+                    client.send_sticker, logger_chat_id, media_path, reply_markup=markup
+                )
+            return None
 
         if message.video_note:
+            await _send_text(client, logger_chat_id, message, "Video note diterima.")
             media_path = await safe_download_media(client, message)
-            await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Video note diterima</b>")
-            if not media_path:
-                return None
-            return await safe_send(client.send_video_note, logger_chat_id, media_path)
+            if media_path:
+                return await safe_send(
+                    client.send_video_note, logger_chat_id, media_path
+                )
+            return None
 
         if message.contact:
-            return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Contact diterima</b>")
+            return await _send_text(client, logger_chat_id, message, "Contact diterima.")
 
         if message.location or message.venue:
-            return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Location/Venue diterima</b>")
+            return await _send_text(client, logger_chat_id, message, "Location/Venue diterima.")
 
-        return await safe_send(client.send_message, logger_chat_id, f"{header}\n\n<b>Tipe pesan belum didukung logger.</b>")
-
+        return await _send_text(
+            client, logger_chat_id, message, "Tipe pesan belum didukung logger."
+        )
     finally:
         safe_remove(media_path)
 
@@ -137,7 +205,6 @@ async def reupload_with_colong_logic(client, logger_chat_id, message):
 async def logger_command(client, message):
     brhsl = await EMO.BERHASIL(client)
     ggl = await EMO.GAGAL(client)
-
     action = message.command[1].lower() if len(message.command) > 1 else "status"
 
     if action in {"on", "start", "aktif"}:
@@ -152,14 +219,16 @@ async def logger_command(client, message):
 
         return await message.reply(
             f"{brhsl}<b>Logger chat aktif.</b>\n"
-            f"<b>Grup:</b> {LOGGER_CHAT_TITLE}\n"
+            f"<b>Grup:</b> {escape(LOGGER_CHAT_TITLE)}\n"
             f"<b>ID:</b> <code>{logger_chat_id}</code>\n"
-            f"<b>Link:</b> {invite_link}"
+            f"<b>Link:</b> {escape(invite_link)}",
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=True,
         )
 
     if action in {"off", "stop", "mati"}:
         await set_vars(client.me.id, LOGGER_CHAT_ENABLED_KEY, False)
-        return await message.reply(f"{brhsl}<b>Logger chat dinonaktifkan.</b>")
+        return await message.reply(f"{brhsl}<b>Logger chat dinonaktifkan.</b>", parse_mode=ParseMode.HTML)
 
     if action == "status":
         enabled_value = await get_vars(client.me.id, LOGGER_CHAT_ENABLED_KEY)
@@ -167,10 +236,11 @@ async def logger_command(client, message):
         logger_chat_id = await get_vars(client.me.id, LOGGER_CHAT_ID_KEY)
         return await message.reply(
             f"<b>Status Logger:</b> {'AKTIF' if enabled else 'NONAKTIF'}\n"
-            f"<b>Logger Chat ID:</b> <code>{logger_chat_id or '-'}</code>"
+            f"<b>Logger Chat ID:</b> <code>{escape(str(logger_chat_id or '-'))}</code>",
+            parse_mode=ParseMode.HTML,
         )
 
-    return await message.reply(f"{ggl}<b>Gunakan: logger [on/off/status]</b>")
+    return await message.reply(f"{ggl}<b>Gunakan: logger [on/off/status]</b>", parse_mode=ParseMode.HTML)
 
 
 async def process_logger_message(client, message):
@@ -185,17 +255,15 @@ async def process_logger_message(client, message):
             return
 
         logger_chat_id = int(logger_chat_id)
-
         if message.chat.id == logger_chat_id:
             return
-
         if message.from_user and message.from_user.is_self:
             return
 
         await reupload_with_colong_logic(client, logger_chat_id, message)
-
-    except Exception:
-        pass
+    except Exception as error:
+        # Keep one malformed message from breaking future updates, but retain diagnostics.
+        print(f"[LOGGER CHAT] Gagal memproses pesan: {type(error).__name__}: {error}")
 
 
 @PY.NO_CMD_UBOT("LOGS_PRIVATE", ubot)
