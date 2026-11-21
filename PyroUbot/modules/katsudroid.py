@@ -322,32 +322,33 @@ async def katsudroid_handler(client, message):
 
     status = await message.reply_text("🧠 KatsuDroid sedang memahami pertanyaanmu…")
     key = _history_key(client, message)
-    async with _HISTORY_LOCK:
-        history = list(_HISTORY.get(key, []))
-    messages = [{"role": "system", "content": _SYSTEM_PROMPT}]
-    messages.extend(history)
-    messages.append({"role": "user", "content": query[:4000]})
-
-    try:
-        answer = await _request_llm(messages)
+    conversation_lock = await _conversation_lock(key)
+    async with conversation_lock:
         async with _HISTORY_LOCK:
-            updated = history + [
-                {"role": "user", "content": query[:4000]},
-                {"role": "assistant", "content": answer},
-            ]
-            _HISTORY[key] = updated[-(HISTORY_TURNS * 2):]
-            if len(_HISTORY) > MAX_HISTORY_SESSIONS:
-                oldest_key = next(iter(_HISTORY))
-                if oldest_key != key:
-                    _HISTORY.pop(oldest_key, None)
-                    _CONVERSATION_LOCKS.pop(oldest_key, None)
-        await status.edit_text(html.escape(answer[:3900]))
-    except asyncio.TimeoutError:
-        await status.edit_text("⏳ Model membutuhkan waktu terlalu lama. Coba pertanyaan lebih singkat atau gunakan model yang lebih ringan.")
-    except aiohttp.ClientError:
-        await status.edit_text(
-            "🔌 KatsuDroid tidak dapat terhubung ke mesin AI lokal.\n"
-            "Pastikan <code>llama-server</code> aktif di VPS."
-        )
-    except Exception as error:
-        await status.edit_text(f"⚠️ KatsuDroid gagal menjawab: <code>{html.escape(str(error)[:500])}</code>")
+            history = list(_HISTORY.get(key, []))
+        messages = [{"role": "system", "content": _SYSTEM_PROMPT}]
+        messages.extend(history)
+        messages.append({"role": "user", "content": query[:4000]})
+
+        try:
+            answer = await _request_llm(messages)
+            async with _HISTORY_LOCK:
+                updated = history + [
+                    {"role": "user", "content": query[:4000]},
+                    {"role": "assistant", "content": answer},
+                ]
+                _HISTORY[key] = updated[-(HISTORY_TURNS * 2):]
+                if len(_HISTORY) > MAX_HISTORY_SESSIONS:
+                    oldest_key = next(iter(_HISTORY))
+                    if oldest_key != key:
+                        _HISTORY.pop(oldest_key, None)
+                await status.edit_text(html.escape(answer[:3900]))
+        except asyncio.TimeoutError:
+            await status.edit_text("⏳ Model membutuhkan waktu terlalu lama. Coba pertanyaan lebih singkat atau gunakan model yang lebih ringan.")
+        except aiohttp.ClientError:
+            await status.edit_text(
+                "🔌 KatsuDroid tidak dapat terhubung ke mesin AI lokal.\n"
+                "Pastikan <code>llama-server</code> aktif di VPS."
+            )
+        except Exception as error:
+            await status.edit_text(f"⚠️ KatsuDroid gagal menjawab: <code>{html.escape(str(error)[:500])}</code>")
