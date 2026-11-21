@@ -56,10 +56,10 @@ _MATH_RE = re.compile(r"\d")
 
 def _normalise_math(text):
     value = text.lower().strip()
-    value = re.sub(r"\b(berapa hasil|berapa|hitung|kalkulasikan|tolong hitung|hasil dari|adalah)\b", " ", value)
-    value = re.sub(r"\bakar kuadrat dari\b", "sqrt(", value)
+    value = re.sub(r"\b(berapa hasil|berapa|hitung|kalkulasikan|tolong hitung|tolong|coba|kalau|jika|hasil dari|adalah)\b", " ", value)
+    value = re.sub(r"\bakar kuadrat dari\s*(\d+(?:[.,]\d+)?)", r"sqrt(\1)", value)
     value = re.sub(r"\b(\d+(?:[.,]\d+)?)\s*(?:persen|percent)\s+dari\s+(\d+(?:[.,]\d+)?)\b", r"(\1/100)*\2", value)
-    value = re.sub(r"\b(\d+(?:[.,]\d+)?)\s*%\s*dari\s*(\d+(?:[.,]\d+)?)\b", r"(\1/100)*\2", value)
+    value = re.sub(r"(\d+(?:[.,]\d+)?)\s*%\s*dari\s*(\d+(?:[.,]\d+)?)", r"(\1/100)*\2", value)
     replacements = (
         (r"\bdikali\b|\bkali\b", "*"),
         (r"\bdibagi\b|\bbagi\b|\bper\b", "/"),
