@@ -167,9 +167,17 @@ def _words_to_numbers(text):
             result,
         )
     for phrase in sorted(_TENS, key=len, reverse=True):
-            rf"(?<![\w]){re.escape(phrase)}\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\w])",
+        result = re.sub(
+            rf"(?<![\w]){re.escape(phrase)}(?![\w])",
+            str(_TENS[phrase]),
+            result,
+        )
     for phrase in sorted(_WORDS, key=len, reverse=True):
-            rf"(?<![\w]){re.escape(phrase)}\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\w])",
+        result = re.sub(
+            rf"(?<![\w]){re.escape(phrase)}(?![\w])",
+            str(_WORDS[phrase]),
+            result,
+        )
     return result
 
 
