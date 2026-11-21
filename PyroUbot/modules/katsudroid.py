@@ -121,9 +121,10 @@ def calculate_expression(text):
     if not text or len(text) > 300 or not _MATH_RE.search(text):
         return None
     normalized = _normalise_math(text)
-    if not normalized or re.search(r"[a-z]", normalized):
+    numeric_only = normalized.replace("sqrt", "")
+    if not normalized or re.search(r"[a-z]", numeric_only):
         return None
-    if not re.fullmatch(r"[0-9\s.+\-*/()%]*", normalized):
+    if not re.fullmatch(r"[0-9\s.+\-*/()%]*", numeric_only):
         return None
     try:
         tree = ast.parse(normalized, mode="eval")
