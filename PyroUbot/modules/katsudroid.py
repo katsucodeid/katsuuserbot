@@ -215,7 +215,7 @@ async def _request_llm(messages):
 
 
 async def _show_status(message):
-    if not MODEL_PATH:
+    if not MODEL_PATH or not Path(MODEL_PATH).is_file():
         return await message.reply_text(
             "⚙️ <b>KatsuDroid V.0.0.1 belum dikonfigurasi.</b>\n\n"
             "Atur <code>KATSU_MODEL_PATH</code> ke lokasi file model GGUF, "
@@ -271,7 +271,7 @@ async def katsudroid_handler(client, message):
     if calculation is not None:
         return await message.reply_text(f"🧮 <b>Hasil:</b> <code>{html.escape(calculation)}</code>")
 
-    if not MODEL_PATH:
+    if not MODEL_PATH or not Path(MODEL_PATH).is_file():
         return await message.reply_text(
             "⚙️ <b>Mesin KatsuDroid belum dipasang.</b>\n"
             "Modul Telegram sudah tersedia, tetapi model lokal belum dikonfigurasi. "
