@@ -1,4 +1,3 @@
-import os
 from urllib.parse import parse_qs, urlparse
 
 from pyrogram.errors import RPCError
