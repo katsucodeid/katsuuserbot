@@ -8,6 +8,7 @@ from html import escape
 from pathlib import Path
 
 from PyroUbot import *
+from PyroUbot.config import is_owner
 
 
 __MODULE__ = "updater"
@@ -41,7 +42,7 @@ def _save_restart_notice(payload):
             os.remove(temp_path)
 
 
-async def ngentod(client, message):
+async def ngentod(client, message, actor=None):
     before = await asyncio.create_subprocess_exec(
         "git", "rev-parse", "HEAD",
         stdout=asyncio.subprocess.PIPE,
@@ -85,7 +86,7 @@ async def ngentod(client, message):
         )
 
     is_main_bot = client is bot
-    sender = message.from_user
+    sender = actor or message.from_user
     payload = {
         "client_kind": "bot" if is_main_bot else "ubot",
         "client_id": int(client.me.id),
@@ -129,3 +130,57 @@ async def ubot_gitpull(client, message):
 @PY.OWNER
 async def ubot_update(client, message):
     await ngentod(client, message)
+
+
+
+async def restart_service(client, message, actor=None):
+    """Simpan tujuan notifikasi sebelum proses utama diganti."""
+    current = await asyncio.create_subprocess_exec(
+        "git", "rev-parse", "HEAD",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    current_out, _ = await current.communicate()
+    commit = current_out.decode("utf-8", errors="replace").strip() if current.returncode == 0 else ""
+
+    sender = actor or message.from_user
+    _save_restart_notice({
+        "client_kind": "bot" if client is bot else "ubot",
+        "client_id": int(client.me.id),
+        "chat_id": int(message.chat.id),
+        "user_id": int(sender.id) if sender else None,
+        "old_sha": commit,
+        "new_sha": commit,
+        "output": "Restart manual melalui tombol menu /start.",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+    notice = "♻️ <b>KATSU sedang dimulai ulang.</b>\n\nTunggu sebentar, pemberitahuan akan dikirim setelah bot kembali aktif."
+    try:
+        if getattr(message, "photo", None):
+            await message.edit_caption(notice, reply_markup=None)
+        else:
+            await message.edit_text(notice, reply_markup=None)
+    except Exception:
+        await message.reply_text(notice)
+
+    await asyncio.sleep(1.2)
+    os.execl(sys.executable, sys.executable, "-m", "PyroUbot")
+
+
+@PY.CALLBACK("^cb_gitpull$")
+async def start_menu_gitpull(client, callback_query):
+    user = callback_query.from_user
+    if not user or not is_owner(user.id):
+        return await callback_query.answer("Akses khusus owner.", show_alert=True)
+    await callback_query.answer("⏳ Memeriksa pembaruan repository...")
+    await ngentod(client, callback_query.message, actor=user)
+
+
+@PY.CALLBACK("^cb_restart$")
+async def start_menu_restart(client, callback_query):
+    user = callback_query.from_user
+    if not user or not is_owner(user.id):
+        return await callback_query.answer("Akses khusus owner.", show_alert=True)
+    await callback_query.answer("♻️ Menyiapkan restart...")
+    await restart_service(client, callback_query.message, actor=user)
