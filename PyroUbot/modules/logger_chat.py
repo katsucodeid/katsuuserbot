@@ -17,7 +17,7 @@ Perintah : <code>{0}logger off</code>
 Menonaktifkan logger chat (grup tetap ada, tapi tidak menerima log).
 
 Perintah : <code>{0}logger status</code>
-Melihat status logger chat saat ini.</b></blockquote>
+Melihat status logger chat saat ini.\n\nLogger hanya merekam pesan pribadi masuk dan pesan grup yang menyebut/menandai akun userbot.</b></blockquote>
 """
 
 LOGGER_CHAT_ID_KEY = "LOGGER_CHAT_ID"
@@ -133,7 +133,7 @@ async def _send_text(client, logger_chat_id, message, text):
         sent = await safe_send(
             client.send_message,
             logger_chat_id,
-            f"{part_header}\\n\\n{escape(chunk)}",
+            f"{part_header}\n\n{escape(chunk)}",
             parse_mode=ParseMode.HTML,
             disable_web_page_preview=True,
             reply_markup=markup if index == 0 else None,
