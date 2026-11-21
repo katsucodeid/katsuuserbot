@@ -264,19 +264,30 @@ async def help_callback(client, callback_query):
     top_text = build_help_text(callback_query.from_user, language, SH)
 
     if mod_match:
-        module = (mod_match.group(1)).replace(" ", "_")
-        if module not in HELP_COMMANDS:
+        module = mod_match.group(1).replace(" ", "_").lower()
+        # Nama tombol berasal dari __MODULE__, sedangkan key HELP_COMMANDS
+        # pada beberapa modul tidak selalu identik dengan nama tombol.
+        module_key = next(
+            (
+                key for key, item in HELP_COMMANDS.items()
+                if str(key).replace(" ", "_").lower() == module
+                or str(getattr(item, "__MODULE__", "")).replace(" ", "_").lower() == module
+            ),
+            None,
+        )
+        if module_key is None:
             return await callback_query.answer(
                 f"{translate_text(language, 'no_module_found')}: {module}",
-                True,
+                show_alert=True,
             )
-        help_text = HELP_COMMANDS[module].__HELP__
-        if module == "translate":
+        module_obj = HELP_COMMANDS[module_key]
+        help_text = module_obj.__HELP__
+        if module_key == "translate" or module == "translate":
             help_text = translate_text(language, "translate_help")
         else:
             help_text = await translate_help_text(
                 language,
-                HELP_COMMANDS[module].__name__.split(".")[-1],
+                module_obj.__name__.split(".")[-1],
                 help_text,
             )
         text = help_text.format(next((p) for p in SH))
