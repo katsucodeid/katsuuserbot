@@ -21,5 +21,7 @@ jobs:
           python-version: "3.11"
       - name: Compile Python files
         run: python -m compileall -q PyroUbot
+      - name: Run KatsuDroid arithmetic tests
+        run: python tests/test_katsudroid_math.py
       - name: Verify Indonesian and English catalogs
         run: python scripts_verify_i18n.py
