@@ -1,0 +1,27 @@
+name: KatsuDroid tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "PyroUbot/modules/katsudroid.py"
+      - "tests/test_katsudroid_math.py"
+      - ".github/workflows/test-katsudroid.yml"
+  pull_request:
+    paths:
+      - "PyroUbot/modules/katsudroid.py"
+      - "tests/test_katsudroid_math.py"
+      - ".github/workflows/test-katsudroid.yml"
+
+jobs:
+  test-katsudroid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile KatsuDroid module
+        run: python -m py_compile PyroUbot/modules/katsudroid.py
+      - name: Run safe math tests
+        run: python -m unittest discover -s tests -p "test_katsudroid_math.py" -v
