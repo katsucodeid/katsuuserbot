@@ -1,0 +1,22 @@
+[Unit]
+Description=KatsuDroid local language model server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/home/YOUR_LINUX_USER/katsuuserbot
+Environment=HOME=/home/YOUR_LINUX_USER
+Environment=PATH=/home/YOUR_LINUX_USER/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=KATSU_DROID_HOST=127.0.0.1
+Environment=KATSU_DROID_PORT=8080
+Environment=KATSU_DROID_CTX_SIZE=2048
+ExecStart=/bin/bash /home/YOUR_LINUX_USER/katsuuserbot/scripts/run_katsudroid.sh
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=0
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
