@@ -19,6 +19,14 @@ free -h
 nproc
 df -h
 ```
+
+Atau gunakan pemeriksaan otomatis yang sudah disediakan:
+
+```bash
+bash scripts/check_katsudroid_vps.sh
+```
+
+Script tersebut membaca RAM total/tersedia, jumlah core, arsitektur, dan ruang disk, lalu memberi saran ukuran model awal. Jalankan langsung di VPS tujuan; hasilnya tidak bisa diketahui dari GitHub.
 RAM yang tersedia untuk model adalah RAM setelah dikurangi kebutuhan OS, MongoDB, dan KatsuUserbot. Jangan memilih model hanya berdasarkan ukuran file: bobot model, KV cache, context length, dan buffer inference juga menggunakan RAM.
 
 Pedoman awal konservatif (bukan jaminan performa):
