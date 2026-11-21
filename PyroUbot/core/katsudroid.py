@@ -1,6 +1,5 @@
 """KatsuDroid local assistant primitives: safe arithmetic and prompt policy."""
 from __future__ import annotations
-
 import ast
 import re
 from decimal import Decimal, DivisionByZero, InvalidOperation, localcontext
@@ -23,14 +22,25 @@ _WORDS = {
     "sembilan": 9, "sepuluh": 10, "sebelas": 11, "dua belas": 12,
     "tiga belas": 13, "empat belas": 14, "lima belas": 15,
     "enam belas": 16, "tujuh belas": 17, "delapan belas": 18,
-    "sembilan belas": 19, "dua puluh": 20, "tiga puluh": 30,
-    "empat puluh": 40, "lima puluh": 50, "enam puluh": 60,
-    "tujuh puluh": 70, "delapan puluh": 80, "sembilan puluh": 90,
+    "sembilan belas": 19, "seratus": 100, "seribu": 1000,
 }
+_TENS = {"dua puluh": 20, "tiga puluh": 30, "empat puluh": 40,
+         "lima puluh": 50, "enam puluh": 60, "tujuh puluh": 70,
+         "delapan puluh": 80, "sembilan puluh": 90}
 
 def _words_to_numbers(text: str) -> str:
-    # Longest phrases first; supports common spoken numbers through 99.
     result = text
+    # Combine spoken compounds such as "dua puluh tiga" into 23.
+    for phrase, tens in sorted(_TENS.items(), key=lambda item: len(item[0]), reverse=True):
+        result = re.sub(
+            rf"(?<![\w]){re.escape(phrase)}\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\w])",
+            lambda match: str(tens + _WORDS[match.group(1)]),
+            result,
+            flags=re.IGNORECASE,
+        )
+    for phrase in sorted(_TENS, key=len, reverse=True):
+        result = re.sub(rf"(?<![\w]){re.escape(phrase)}(?![\w])",
+                        str(_TENS[phrase]), result, flags=re.IGNORECASE)
     for phrase in sorted(_WORDS, key=len, reverse=True):
         result = re.sub(rf"(?<![\w]){re.escape(phrase)}(?![\w])",
                         str(_WORDS[phrase]), result, flags=re.IGNORECASE)
@@ -41,6 +51,9 @@ def _normalize_expression(text: str) -> str:
     value = re.sub(r"^(?:tolong\s+)?(?:coba\s+)?(?:hitung(?:kan)?|berapa hasil|berapa|hasil dari)\s+", "", value)
     value = re.sub(r"\s+(?:berapa|hasilnya|dong|ya)\??$", "", value)
     value = _words_to_numbers(value)
+    # Percent-of phrases are converted explicitly, not mistaken for modulo.
+    value = re.sub(r"(\d+(?:\.\d+)?)\s*(?:persen|percent)\s+dari\s+(\d+(?:\.\d+)?)",
+                   r"((\1 / 100) * \2)", value)
     replacements = [
         (r"\b(?:ditambah|tambahkan|tambah|plus)\b", "+"),
         (r"\b(?:dikurangi|kurangi|kurang|minus)\b", "-"),
@@ -49,17 +62,14 @@ def _normalize_expression(text: str) -> str:
         (r"\b(?:modulo|mod)\b", "%"),
         (r"\b(?:pangkat|dipangkatkan)\b", "**"),
         (r"\b(?:koma)\b", "."),
-        (r"\b(?:persen|percent)\b", "%"),
         (r"\bx\b", "*"),
     ]
     for pattern, replacement in replacements:
         value = re.sub(pattern, replacement, value)
-    value = value.replace(",", ".")
-    value = value.replace("×", "*").replace("÷", "/").replace("−", "-")
+    value = value.replace(",", ".").replace("×", "*").replace("÷", "/").replace("−", "-")
     value = value.replace("=", " ")
     value = re.sub(r"[^0-9+*/().%\-\s]", " ", value)
-    value = re.sub(r"\s+", " ", value).strip()
-    return value
+    return re.sub(r"\s+", " ", value).strip()
 
 class _SafeMath(ast.NodeVisitor):
     def visit_Expression(self, node):
@@ -106,17 +116,15 @@ def calculate_from_text(text: str) -> str | None:
     normalized = _normalize_expression(text)
     if not re.search(r"\d", normalized) or not re.search(r"[+*/%\-]", normalized):
         return None
-    # Do not interpret a date, version, or arbitrary number as a calculation.
     if not re.fullmatch(r"[\d+*/().%\-\s]+", normalized):
         return None
     try:
         with localcontext() as ctx:
             ctx.prec = 40
-            tree = ast.parse(normalized, mode="eval")
-            result = _SafeMath().visit(tree)
+            result = _SafeMath().visit(ast.parse(normalized, mode="eval"))
         if result == result.to_integral_value():
             return f"Hasilnya: {result:.0f}"
-        rendered = format(result.normalize(), "f")
-        return f"Hasilnya: {rendered}"
-    except (SyntaxError, ValueError, InvalidOperation, DivisionByZero, ZeroDivisionError, OverflowError):
+        return f"Hasilnya: {format(result.normalize(), 'f')}"
+    except (SyntaxError, ValueError, InvalidOperation, DivisionByZero,
+            ZeroDivisionError, OverflowError):
         return None
