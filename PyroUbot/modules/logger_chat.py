@@ -122,21 +122,29 @@ async def build_log_header(message):
 
 async def _send_text(client, logger_chat_id, message, text):
     header, sender_url = await build_log_header(message)
-    body = escape(str(text or ""))
-    return await safe_send(
-        client.send_message,
-        logger_chat_id,
-        f"{header}\n\n{body}",
-        parse_mode=ParseMode.HTML,
-        disable_web_page_preview=True,
-        reply_markup=_navigation_markup(message, sender_url),
-    )
+    raw_text = str(text or "")
+    markup = _navigation_markup(message, sender_url)
+
+    # Telegram membatasi satu pesan teks. Pecah pesan panjang agar tidak hilang.
+    chunks = [raw_text[index:index + 3000] for index in range(0, len(raw_text), 3000)] or [""]
+    sent = None
+    for index, chunk in enumerate(chunks):
+        part_header = header if index == 0 else "<b>📥 LOGGER CHAT — LANJUTAN</b>"
+        sent = await safe_send(
+            client.send_message,
+            logger_chat_id,
+            f"{part_header}\\n\\n{escape(chunk)}",
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=True,
+            reply_markup=markup if index == 0 else None,
+        )
+    return sent
 
 
 async def reupload_with_colong_logic(client, logger_chat_id, message):
     header, sender_url = await build_log_header(message)
     markup = _navigation_markup(message, sender_url)
-    caption = escape(str(message.caption or ""))
+    caption = escape(str(message.caption or "")[:350])
     full_caption = f"{header}\n\n{caption}".strip()[:1024]
 
     media_path = None
