@@ -234,7 +234,7 @@ async def katsudroid_handler(client, message):
         return await message.reply_text(
             "⚙️ <b>Mesin KatsuDroid belum dipasang.</b>\n"
             "Modul Telegram sudah tersedia, tetapi model lokal belum dikonfigurasi. "
-            "Ikuti <code>docs/KATSDROID.md</code> untuk memasang mesin dan model GGUF."
+            "Ikuti <code>docs/KATSUDROID.md</code> untuk memasang mesin dan model GGUF."
         )
 
     status = await message.reply_text("🧠 KatsuDroid sedang memahami pertanyaanmu…")
