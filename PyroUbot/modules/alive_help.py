@@ -153,8 +153,9 @@ async def _(client, callback_query):
     language = await ubot.get_language(user_id, scope="user")
     if not is_owner(user_id) and user_id not in (await get_list_from_vars(client.me.id, "ADMIN_USERS") or []):
         return await callback_query.answer(translate_text(language, "help_unauthorized_button"), True)
-    await callback_query.answer(translate_text(language, "help_restart_done"), True)
-    subprocess.call(["bash", "start.sh"])
+    await callback_query.answer("♻️ Menyiapkan restart...", show_alert=False)
+    from PyroUbot.modules.updater import restart_service
+    await restart_service(client, callback_query.message, actor=callback_query.from_user)
 
 @PY.CALLBACK("update")
 async def _(client, callback_query):
@@ -162,12 +163,9 @@ async def _(client, callback_query):
     language = await ubot.get_language(user_id, scope="user")
     if not is_owner(user_id):
         return await callback_query.answer(translate_text(language, "help_unauthorized_button"), True)
-    out = subprocess.check_output(["git", "pull"]).decode("UTF-8")
-    if "Already up to date." in str(out):
-        return await callback_query.answer(translate_text(language, "help_update_done"), True)
-    else:
-        await callback_query.answer(translate_text(language, "help_update_running"), True)
-    os.execl(sys.executable, sys.executable, "-m", "userbot-ᴘʀᴇᴍ")
+    await callback_query.answer("⏳ Memeriksa pembaruan repository...", show_alert=False)
+    from PyroUbot.modules.updater import ngentod
+    await ngentod(client, callback_query.message, actor=callback_query.from_user)
 
 
 def build_help_text(user, language, prefixes):
@@ -250,6 +248,12 @@ async def close_usernya(client, callback_query):
 
 @PY.CALLBACK("help_(.*?)")
 async def help_callback(client, callback_query):
+    # Akui callback segera agar tombol tidak terlihat macet saat proses edit.
+    try:
+        await callback_query.answer()
+    except Exception:
+        pass
+
     mod_match = re.match(r"help_module\((.+?)\)", callback_query.data)
     prev_match = re.match(r"help_prev\((.+?)\)", callback_query.data)
     next_match = re.match(r"help_next\((.+?)\)", callback_query.data)
@@ -288,8 +292,8 @@ async def help_callback(client, callback_query):
                 ],
             )
         await callback_query.edit_message_text(
-            text=text 
-            + '\n<blockquote><bᴋ ᴧ ᴛ ꜱ ᴜ   ᴄ ᴏ ᴅ ᴇ</a> </b></blockquote>',
+            text=text
+            + '\n<blockquote><b>ᴋ ᴀ ᴛ ꜱ ᴜ ᴄ ᴏ ᴅ ᴇ</b></blockquote>',
             reply_markup=InlineKeyboardMarkup(button),
             disable_web_page_preview=True,
         )
