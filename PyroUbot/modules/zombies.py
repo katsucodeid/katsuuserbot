@@ -38,7 +38,7 @@ async def zombies_cleanup(client, message):
     try:
         # Telegram hanya mengizinkan penghapusan anggota jika akun memiliki
         # hak admin yang sesuai. Periksa hak tersebut sebelum mulai memindai.
-        me = await client.get_chat_member(chat.id, "me")
+        me = await client.get_chat_member(chat.id, client.me.id)
         if me.status != ChatMemberStatus.OWNER and not getattr(
             me, "privileges", None
         ):
