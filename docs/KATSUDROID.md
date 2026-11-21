@@ -26,11 +26,15 @@ Pedoman awal konservatif (bukan jaminan performa):
 | RAM VPS | Pilihan awal |
 |---|---|
 | 1–2 GB | Model 0.5B–1B Q4, konteks 1.024–2.048; tetap berisiko jika layanan lain memakai RAM |
-| 4 GB | Model sekitar 1.5B–3B Q4, konteks 2.048 |
-| 8 GB | Model sekitar 3B–7B Q4, konteks 2.048–4.096 |
-| 16 GB+ | Model 7B Q4 atau lebih besar sesuai RAM bebas |
+| 4 GB | Model sekitar 0.5B–1.5B Q4, konteks 1.024–2.048; kemampuan lebih terbatas |
+| 8 GB | Model sekitar 3B Q4, konteks 2.048; SOVIA AI 3B merupakan opsi awal |
+| 16 GB+ | Model 7B–8B Q4 atau lebih besar sesuai RAM bebas |
 
 Model kecil dapat menjawab bahasa Indonesia sederhana, tetapi kemampuan memahami nuansa, penalaran panjang, dan akurasi pengetahuan umumnya lebih terbatas. Tidak ada model yang menjamin jawaban benar untuk semua pertanyaan.
+
+### Rekomendasi model Bahasa Indonesia
+
+Untuk VPS dengan RAM minimal 8 GB, salah satu opsi awal adalah [SOVIA AI 3B Q4_K_M](https://huggingface.co/soviaai212/SOVIA-AI-3B), file sekitar 1,8 GB, berbasis Qwen2.5-3B-Instruct dan berlisensi Apache 2.0. Model card menyarankan RAM 8 GB minimum dan 16 GB untuk penggunaan lebih nyaman. Model ini difine-tune khusus Bahasa Indonesia, tetapi data fine-tuning yang dicantumkan relatif kecil (287 contoh), sehingga tetap dapat keliru dan bukan model kelas atas. Jangan memaksakan model 3B pada VPS 4 GB.
 
 ## 2. Bangun runtime llama.cpp
 
@@ -111,3 +115,18 @@ Prefix mengikuti konfigurasi prefix userbot Anda.
 - Riwayat percakapan hanya berada di memori proses, tidak disimpan permanen.
 - Perhitungan dasar yang dikenali diproses oleh parser aman. Pertanyaan matematika kompleks yang tidak dikenali akan diteruskan ke model dan perlu diverifikasi.
 - Model lokal dapat salah, berhalusinasi, atau gagal memahami bahasa gaul/kalimat ambigu. Versi ini adalah fondasi awal, bukan klaim pemahaman sempurna.
+
+
+## 7. Menjalankan model otomatis saat VPS menyala
+
+Template systemd tersedia di `scripts/katsudroid.service.example`. Salin, lalu ubah `YOUR_LINUX_USER` dan nama file GGUF sesuai lokasi sebenarnya:
+
+```bash
+sudo cp scripts/katsudroid.service.example /etc/systemd/system/katsudroid.service
+sudo nano /etc/systemd/system/katsudroid.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now katsudroid
+sudo systemctl status katsudroid
+```
+
+Service berjalan dengan user Linux biasa, bukan root, dan hanya membuka endpoint pada `127.0.0.1:8081`. Jangan expose port ini ke internet. KatsuUserbot dan model server harus berjalan pada VPS yang sama.
