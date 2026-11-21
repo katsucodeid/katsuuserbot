@@ -76,11 +76,12 @@ class PY:
                 "group": 2,
             },
             "LOGS_GROUP": {
+                # Logger receives all incoming group messages, not only mentions.
                 "query": (
                     filters.group
                     & filters.incoming
-                    & filters.mentioned
                     & ~filters.bot
+                    & ~filters.service
                 ),
                 "group": 3,
             },
