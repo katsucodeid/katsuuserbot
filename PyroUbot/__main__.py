@@ -82,16 +82,50 @@ async def send_startup_notice():
 
     notice = _build_startup_notice()
     for owner_id in owner_ids:
+        delivered = False
+        errors = []
+
+        # Bot API tidak dapat memulai percakapan pribadi sebelum owner menekan
+        # /start. Jika demikian, coba kirim melalui sesi userbot yang aktif.
         try:
             await bot.send_message(
                 owner_id,
                 notice,
                 disable_web_page_preview=True,
             )
-            print(f"[STARTUP NOTICE] Notifikasi berhasil dikirim ke owner {owner_id}.")
+            delivered = True
+            print(f"[STARTUP NOTICE] Notifikasi berhasil dikirim melalui bot utama ke owner {owner_id}.")
         except Exception as error:
-            # Kegagalan mengirim ke satu owner tidak boleh menghambat startup.
-            print(f"[STARTUP NOTICE] Gagal mengirim ke owner {owner_id}: {error}")
+            errors.append(f"bot utama: {type(error).__name__}: {error}")
+
+        if not delivered:
+            for user_client in list(ubot._ubot):
+                try:
+                    if int(user_client.me.id) == owner_id:
+                        continue
+                    await user_client.send_message(
+                        owner_id,
+                        notice,
+                        disable_web_page_preview=True,
+                    )
+                    delivered = True
+                    print(
+                        f"[STARTUP NOTICE] Notifikasi berhasil dikirim melalui "
+                        f"userbot {user_client.me.id} ke owner {owner_id}."
+                    )
+                    break
+                except Exception as error:
+                    errors.append(
+                        f"userbot {getattr(user_client.me, 'id', 'unknown')}: "
+                        f"{type(error).__name__}: {error}"
+                    )
+
+        if not delivered:
+            print(
+                f"[STARTUP NOTICE] GAGAL mengirim ke owner {owner_id}. "
+                "Pastikan OWNER_ID/OWNER_IDS benar dan owner sudah membuka "
+                "bot utama dengan /start. Detail: " + " | ".join(errors)
+            )
 
 
 async def send_restart_notice():
@@ -172,9 +206,23 @@ async def main():
             print(f"[ɪɴғᴏ]: {int(_ubot['name'])} gagal dimulai; data login tetap disimpan: {error}")
 
     await bash("rm -rf *session*")
-    await asyncio.gather(loadPlugins(), installPeer(), expiredUserbots())
+    startup_tasks = await asyncio.gather(
+        loadPlugins(),
+        installPeer(),
+        expiredUserbots(),
+        return_exceptions=True,
+    )
+    for task_name, result in zip(
+        ("loadPlugins", "installPeer", "expiredUserbots"), startup_tasks
+    ):
+        if isinstance(result, Exception):
+            print(
+                f"[STARTUP] {task_name} gagal: "
+                f"{type(result).__name__}: {result}"
+            )
 
-    # Kirim laporan runtime dan VPS setelah komponen startup selesai dimuat.
+    # Notifikasi tetap dicoba setelah proses inti online, sekalipun salah satu
+    # tugas tambahan startup gagal; kegagalan tersebut sudah tercatat di log.
     await send_startup_notice()
     await send_restart_notice()
 
