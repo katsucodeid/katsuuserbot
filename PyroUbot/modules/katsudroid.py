@@ -118,9 +118,11 @@ def _safe_decimal_node(node):
 
 def calculate_expression(text):
     """Return a safe calculation result, or None when text is not a math query."""
-    if not text or len(text) > 300 or not _MATH_RE.search(text):
+    if not text or len(text) > 300:
         return None
     normalized = _normalise_math(text)
+    if not _MATH_RE.search(normalized):
+        return None
     numeric_only = normalized.replace("sqrt", "")
     if not normalized or re.search(r"[a-z]", numeric_only):
         return None
@@ -138,6 +140,36 @@ def calculate_expression(text):
         return format(result.normalize(), "f")
     except (SyntaxError, InvalidOperation, ZeroDivisionError, OverflowError) as error:
         raise ValueError("Ekspresi matematika tidak valid atau terjadi pembagian dengan nol.") from error
+
+
+_WORDS = {
+    "nol": 0, "kosong": 0, "satu": 1, "se": 1, "dua": 2, "tiga": 3,
+    "empat": 4, "lima": 5, "enam": 6, "tujuh": 7, "delapan": 8,
+    "sembilan": 9, "sepuluh": 10, "sebelas": 11, "dua belas": 12,
+    "tiga belas": 13, "empat belas": 14, "lima belas": 15,
+    "enam belas": 16, "tujuh belas": 17, "delapan belas": 18,
+    "sembilan belas": 19, "seratus": 100, "seribu": 1000,
+}
+_TENS = {
+    "dua puluh": 20, "tiga puluh": 30, "empat puluh": 40,
+    "lima puluh": 50, "enam puluh": 60, "tujuh puluh": 70,
+    "delapan puluh": 80, "sembilan puluh": 90,
+}
+
+
+def _words_to_numbers(text):
+    result = text
+    for phrase, tens in sorted(_TENS.items(), key=lambda item: len(item[0]), reverse=True):
+        result = re.sub(
+            rf"(?<![\\w]){re.escape(phrase)}\\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)(?![\\w])",
+            lambda match: str(tens + _WORDS[match.group(1)]),
+            result,
+        )
+    for phrase in sorted(_TENS, key=len, reverse=True):
+        result = re.sub(rf"(?<![\\w]){re.escape(phrase)}(?![\\w])", str(_TENS[phrase]), result)
+    for phrase in sorted(_WORDS, key=len, reverse=True):
+        result = re.sub(rf"(?<![\\w]){re.escape(phrase)}(?![\\w])", str(_WORDS[phrase]), result)
+    return result
 
 
 def _history_key(client, message):
