@@ -1,0 +1,19 @@
+[Unit]
+Description=KatsuDroid local GGUF inference server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/home/YOUR_LINUX_USER
+Environment=HOME=/home/YOUR_LINUX_USER
+Environment=PATH=/home/YOUR_LINUX_USER/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/YOUR_LINUX_USER/.local/bin/llama-server -m /home/YOUR_LINUX_USER/katsudroid/models/model-instruct-q4.gguf --host 127.0.0.1 --port 8081 -c 2048 -np 1
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=0
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
