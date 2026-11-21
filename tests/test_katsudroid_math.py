@@ -30,6 +30,11 @@ class KatsuDroidMathTests(unittest.TestCase):
 
     def test_percent(self):
         self.assertEqual(calculate_expression("berapa 25 persen dari 240"), "60")
+        self.assertEqual(calculate_expression("kalau 20 persen dari 150 berapa?"), "30")
+
+    def test_spoken_indonesian_numbers(self):
+        self.assertEqual(calculate_expression("dua tambah tiga"), "5")
+        self.assertEqual(calculate_expression("dua puluh tiga dikali empat"), "92")
 
     def test_decimal_and_parentheses(self):
         self.assertEqual(calculate_expression("(2,5 + 1,5) * 3"), "12")
