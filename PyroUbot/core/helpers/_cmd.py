@@ -76,9 +76,10 @@ class PY:
                 "group": 2,
             },
             "LOGS_GROUP": {
-                # Logger receives all incoming group messages, not only mentions.
+                # Hanya pesan grup yang menandai/menyebut akun userbot.
                 "query": (
                     filters.group
+                    & filters.mentioned
                     & filters.incoming
                     & ~filters.bot
                     & ~filters.service
