@@ -23,5 +23,7 @@ jobs:
         run: python -m compileall -q PyroUbot
       - name: Run KatsuDroid arithmetic tests
         run: python tests/test_katsudroid_math.py
+      - name: Check KatsuDroid shell scripts
+        run: bash -n scripts/install_katsudroid.sh && bash -n scripts/check_katsudroid_vps.sh
       - name: Verify Indonesian and English catalogs
         run: python scripts_verify_i18n.py
