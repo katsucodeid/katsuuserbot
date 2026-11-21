@@ -7,7 +7,7 @@ from pathlib import Path
 MODULE_PATH = Path(__file__).resolve().parents[1] / "PyroUbot" / "modules" / "katsudroid.py"
 SOURCE = MODULE_PATH.read_text(encoding="utf-8")
 START = SOURCE.index("def _normalise_math")
-END = SOURCE.index("\ndef _history_key", START)
+END = SOURCE.index("\nasync def _request_llm", START)
 NAMESPACE = {
     "ast": ast,
     "Decimal": Decimal,
