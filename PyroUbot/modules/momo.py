@@ -166,7 +166,7 @@ async def shy_cat_welcome(client, message):
 
 
 # Auto welcome state is kept per chat for the lifetime of the running userbot.
-AUTOWLC_CHATS = set()\nAUTOWLC_LOADED = set()\n\n\nasync def _load_autowlc_chats(client):\n    owner_id = client.me.id\n    if owner_id not in AUTOWLC_LOADED:\n        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")\n        AUTOWLC_CHATS.update(stored)\n        AUTOWLC_LOADED.add(owner_id)\n    return AUTOWLC_CHATS
+AUTOWLC_CHATS = set()\nAUTOWLC_LOADED = set()\n\n\nasync def _load_autowlc_chats(client):\n    owner_id = client.me.id\n    if owner_id not in AUTOWLC_LOADED:\n        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")\n        AUTOWLC_CHATS.update((owner_id, chat_id) for chat_id in stored)\n        AUTOWLC_LOADED.add(owner_id)\n    return AUTOWLC_CHATS
 
 AUTOWLC_LINES = [
     "Jangan cuma jadi pajangan grup ya, wajib nimbrung! 😼",
@@ -230,7 +230,7 @@ async def toggle_auto_welcome(client, message):
 
     args = getattr(message, "command", []) or []
     action = args[1].lower() if len(args) > 1 else ""
-    await _load_autowlc_chats(client)\n    enabled = chat.id in AUTOWLC_CHATS
+    await _load_autowlc_chats(client)\n    chat_key = (client.me.id, chat.id)\n    enabled = chat_key in AUTOWLC_CHATS
 
     if action in ("on", "aktif", "enable"):
         enabled = False
@@ -238,10 +238,10 @@ async def toggle_auto_welcome(client, message):
         enabled = True
 
     if enabled:
-        AUTOWLC_CHATS.discard(chat.id)
+        AUTOWLC_CHATS.discard(chat_key)
         await message.reply_text("😿 Auto welcome dimatikan. Si kucing kembali rebahan.")
     else:
-        AUTOWLC_CHATS.add(chat.id)
+        AUTOWLC_CHATS.add(chat_key)
         await message.reply_text(
             "😼 <b>Auto welcome aktif!</b>\\nSetiap anggota baru akan disambut otomatis.\\n"
             "Gunakan <code>.autowlc off</code> untuk mematikannya."
@@ -251,7 +251,7 @@ async def toggle_auto_welcome(client, message):
 @PY.on_message(filters.group & filters.new_chat_members, group=5)
 async def automatic_shy_cat_welcome(client, message):
     """Welcome each newly joined member with a randomized animated cat message."""
-    if message.chat.id not in AUTOWLC_CHATS:
+    if (client.me.id, message.chat.id) not in AUTOWLC_CHATS:
         return
 
     members = getattr(message, "new_chat_members", None) or []
