@@ -105,12 +105,12 @@ async def momo2_animation(client, message):
 
 # Si Kucing Pemalu — welcome animation
 WLC_FRAMES = [
-    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(⁄ ⁄•⁄ω⁄•⁄ ⁄)\\n  > 🍃</pre>A-ada orang baru...? Jangan lihat aku dulu... 😳",
-    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(,,>﹏<,,)\\n  /づ🌸</pre>E-eh... halo! Selamat datang di grup ini...\\n<i>(bersembunyi di balik bunga)</i>",
-    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n( •̀ д •́ )\\n  🍪</pre>JANGAN SALAH PAHAM! Aku menyambutmu\\nkarena disuruh admin, bukan karena senang!",
-    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)\\n  🍪</pre>Ini... ambil biskuitnya.\\nTapi jangan bilang siapa-siapa kalau aku baik. 😤",
-    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(¬///¬)\\n  🧹</pre>Peraturan grup: dilarang bikin aku malu!\\nKalau ketahuan, aku akan... akan... mute diriku sendiri!",
-    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(๑•̀ᗝ•́)૭\\n  💨</pre>UDAH! SELAMAT DATANG!!\\nAku pergi dulu sebelum mukaku makin merah! 🙈",
+    "🐱 <b>SI KUCING PEMALU</b>\n\n<pre> /\\_/\\\n(⁄ ⁄•⁄ω⁄•⁄ ⁄)\n  > 🍃</pre>A-ada orang baru...? Jangan lihat aku dulu... 😳",
+    "🐱 <b>SI KUCING PEMALU</b>\n\n<pre> /\\_/\\\n(,,>﹏<,,)\n  /づ🌸</pre>E-eh... halo! Selamat datang di grup ini...\n<i>(bersembunyi di balik bunga)</i>",
+    "🐱 <b>SI KUCING PEMALU</b>\n\n<pre> /\\_/\\\n( •̀ д •́ )\n  🍪</pre>JANGAN SALAH PAHAM! Aku menyambutmu\nkarena disuruh admin, bukan karena senang!",
+    "🐱 <b>SI KUCING PEMALU</b>\n\n<pre> /\\_/\\\n(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)\n  🍪</pre>Ini... ambil biskuitnya.\nTapi jangan bilang siapa-siapa kalau aku baik. 😤",
+    "🐱 <b>SI KUCING PEMALU</b>\n\n<pre> /\\_/\\\n(¬///¬)\n  🧹</pre>Peraturan grup: dilarang bikin aku malu!\nKalau ketahuan, aku akan... akan... mute diriku sendiri!",
+    "🐱 <b>SI KUCING PEMALU</b>\n\n<pre> /\\_/\\\n(๑•̀ᗝ•́)૭\n  💨</pre>UDAH! SELAMAT DATANG!!\nAku pergi dulu sebelum mukaku makin merah! 🙈",
 ]
 
 
@@ -123,7 +123,7 @@ async def shy_cat_welcome(client, message):
         reply = message.reply_to_message
         if not reply:
             await message.reply_text(
-                "🐱 <b>Si Kucing Pemalu</b>\\nBalas pesan layanan <i>anggota bergabung</i> dengan <code>.wlc</code> agar aku bisa menyambutnya. 🙈"
+                "🐱 <b>Si Kucing Pemalu</b>\nBalas pesan layanan <i>anggota bergabung</i> dengan <code>.wlc</code> agar aku bisa menyambutnya. 🙈"
             )
             return
 
@@ -132,7 +132,7 @@ async def shy_cat_welcome(client, message):
             members = [reply.from_user]
         if not members:
             await message.reply_text(
-                "Aku nggak menemukan anggota baru di pesan yang kamu balas.\\n<i>Balas notifikasi anggota baru, ya!</i> 🐾"
+                "Aku nggak menemukan anggota baru di pesan yang kamu balas.\n<i>Balas notifikasi anggota baru, ya!</i> 🐾"
             )
             return
 
@@ -151,7 +151,7 @@ async def shy_cat_welcome(client, message):
             await animation.edit_text(frame, disable_web_page_preview=True)
         await asyncio.sleep(0.7)
         await animation.edit_text(
-            frames[-1] + "\\n\\n<i>Jangan lupa sapa anggota baru... atau biarkan aku yang malu lagi. 😾</i>",
+            frames[-1] + "\n\n<i>Jangan lupa sapa anggota baru... atau biarkan aku yang malu lagi. 😾</i>",
             disable_web_page_preview=True,
         )
     except Exception as error:
