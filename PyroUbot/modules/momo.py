@@ -15,7 +15,7 @@ __HELP__ = """
 Setiap adegan akan diperbarui pada satu pesan yang sama.
 
 <code>{0}momo2</code> — Momo versi kocak dan ngeselin, punya cerita kentang goreng.
-<code>{0}wlc</code> — Si Kucing Pemalu menyambut anggota baru (balas pesan layanan anggota bergabung).
+<code>{0}wlc</code> — Si Kucing Pemalu menyambut anggota baru (balas pesan layanan anggota bergabung).\n<code>{0}autowlc</code> — aktif/nonaktifkan sambutan otomatis anggota baru di grup.\n<code>{0}autowlc on</code> / <code>{0}autowlc off</code> — atur status sambutan otomatis.
 </blockquote>
 """
 
@@ -166,7 +166,7 @@ async def shy_cat_welcome(client, message):
 
 
 # Auto welcome state is kept per chat for the lifetime of the running userbot.
-AUTOWLC_CHATS = set()
+AUTOWLC_CHATS = set()\nAUTOWLC_LOADED = set()\n\n\nasync def _load_autowlc_chats(client):\n    owner_id = client.me.id\n    if owner_id not in AUTOWLC_LOADED:\n        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")\n        AUTOWLC_CHATS.update(stored)\n        AUTOWLC_LOADED.add(owner_id)\n    return AUTOWLC_CHATS
 
 AUTOWLC_LINES = [
     "Jangan cuma jadi pajangan grup ya, wajib nimbrung! 😼",
@@ -230,7 +230,7 @@ async def toggle_auto_welcome(client, message):
 
     args = getattr(message, "command", []) or []
     action = args[1].lower() if len(args) > 1 else ""
-    enabled = chat.id in AUTOWLC_CHATS
+    await _load_autowlc_chats(client)\n    enabled = chat.id in AUTOWLC_CHATS
 
     if action in ("on", "aktif", "enable"):
         enabled = False
