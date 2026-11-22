@@ -1,6 +1,7 @@
 """Cute Momo text animation command."""
 
 import asyncio
+import random
 from html import escape
 
 from PyroUbot import *
@@ -162,3 +163,116 @@ async def shy_cat_welcome(client, message):
                 )
             except Exception:
                 pass
+
+
+# Auto welcome state is kept per chat for the lifetime of the running userbot.
+AUTOWLC_CHATS = set()
+
+AUTOWLC_LINES = [
+    "Jangan cuma jadi pajangan grup ya, wajib nimbrung! 😼",
+    "Ayo say hi! Grup ini bukan museum, jangan cuma lihat-lihat. 🤣",
+    "Silakan nimbrung, minimal kirim titik biar kami tahu kamu bukan bot. 👀",
+    "Selamat datang! Jangan malu-malu, yang malu cuma aku. 😳",
+    "Ayo ngobrol! Kalau cuma jadi silent reader, nanti kucing ini ngambek. 😾",
+    "Tunjukkan eksistensimu! Satu emoji juga diterima, asal bukan emoji utang. 😂",
+    "Jangan kabur setelah masuk. Ini grup, bukan lift. 🛗",
+    "Nimbrung ya! Kami ramah kok... kecuali kalau rebutan gorengan. 🍟",
+    "Perkenalkan diri dulu, jangan bikin kami main tebak-tebakan. 🕵️",
+    "Ayo ramaikan chat! Keyboard-mu masih berfungsi, kan? 😹",
+    "Selamat bergabung! Dilarang jadi hantu gentayangan di daftar anggota. 👻",
+    "Jangan cuma membaca dari kejauhan, sini merapat! 🐾",
+    "Satu pesan darimu bisa mengubah grup ini. Atau minimal mengganggu admin. 🤭",
+    "Nimbrung sekarang sebelum kucing ini mengadakan konferensi pers. 🎤",
+    "Ayo ngobrol, jangan jaim. Di sini yang penting nyambung, bukan nyaring. 😹",
+]
+
+AUTOWLC_FRAMES = [
+    "<pre>   /\\_/\\
+  ( o.o )
+   > ^ <</pre>Eh? Eh?! Ada yang masuk?!",
+    "<pre>   /\\_/\\
+  ( o.o )
+   > ^ <</pre>HALO HALO! Selamat datang, {name}! 🐾",
+    "<pre>   /\\_/\\
+  ( o.o )
+   > ^ <</pre>{line}",
+    "<pre>   /\\_/\\
+  ( o.o )
+   > ^ <</pre>Jangan cuma numpang lewat yaaa... aku awasi dari sini. 👁️",
+]
+
+
+def _autowlc_text(name, line, frame):
+    return (
+        "<b>🐱 SI KUCING PENYAMBUT</b>\\n\\n"
+        + frame.format(name=name, line=line)
+    )
+
+
+@PY.UBOT("autowlc")
+@PY.TOP_CMD
+async def toggle_auto_welcome(client, message):
+    """Toggle automatic welcome animation in the current group."""
+    chat = message.chat
+    if not chat or chat.type not in ("group", "supergroup"):
+        await message.reply_text("Perintah <code>.autowlc</code> hanya bisa digunakan di grup.")
+        return
+
+    try:
+        member = await client.get_chat_member(chat.id, message.from_user.id)
+        status = str(member.status).lower()
+        if "owner" not in status and "administrator" not in status and "creator" not in status:
+            await message.reply_text("Fitur ini hanya bisa diaktifkan atau dimatikan oleh admin grup. 😼")
+            return
+    except Exception:
+        await message.reply_text("Aku nggak bisa memeriksa status adminmu. Pastikan bot punya akses yang diperlukan.")
+        return
+
+    args = getattr(message, "command", []) or []
+    action = args[1].lower() if len(args) > 1 else ""
+    enabled = chat.id in AUTOWLC_CHATS
+
+    if action in ("on", "aktif", "enable"):
+        enabled = False
+    elif action in ("off", "mati", "disable"):
+        enabled = True
+
+    if enabled:
+        AUTOWLC_CHATS.discard(chat.id)
+        await message.reply_text("😿 Auto welcome dimatikan. Si kucing kembali rebahan.")
+    else:
+        AUTOWLC_CHATS.add(chat.id)
+        await message.reply_text(
+            "😼 <b>Auto welcome aktif!</b>\\nSetiap anggota baru akan disambut otomatis.\\n"
+            "Gunakan <code>.autowlc off</code> untuk mematikannya."
+        )
+
+
+@PY.on_message(filters.group & filters.new_chat_members, group=5)
+async def automatic_shy_cat_welcome(client, message):
+    """Welcome each newly joined member with a randomized animated cat message."""
+    if message.chat.id not in AUTOWLC_CHATS:
+        return
+
+    members = getattr(message, "new_chat_members", None) or []
+    for user in members:
+        if user.is_bot and user.id == client.me.id:
+            continue
+        display_name = escape(user.first_name or "teman baru")
+        mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
+        line = random.choice(AUTOWLC_LINES)
+        animation = None
+        try:
+            animation = await message.reply_text(
+                _autowlc_text(mention, line, AUTOWLC_FRAMES[0]),
+                disable_web_page_preview=True,
+            )
+            for frame in AUTOWLC_FRAMES[1:]:
+                await asyncio.sleep(0.9)
+                await animation.edit_text(
+                    _autowlc_text(mention, line, frame),
+                    disable_web_page_preview=True,
+                )
+        except Exception:
+            # A welcome failure should not interrupt handling other new members.
+            continue
