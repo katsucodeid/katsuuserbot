@@ -166,7 +166,7 @@ async def shy_cat_welcome(client, message):
 
 
 # Auto welcome state is kept per chat for the lifetime of the running userbot.
-AUTOWLC_CHATS = set()\nAUTOWLC_LOADED = set()\n\n\nasync def _load_autowlc_chats(client):\n    owner_id = client.me.id\n    if owner_id not in AUTOWLC_LOADED:\n        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")\n        AUTOWLC_CHATS.update((owner_id, chat_id) for chat_id in stored)\n        AUTOWLC_LOADED.add(owner_id)\n    return AUTOWLC_CHATS
+AUTOWLC_CHATS = set()\nAUTOWLC_LOADED = set()\nAUTOWLC_RECENT = {}\n\n\nasync def _load_autowlc_chats(client):\n    owner_id = client.me.id\n    if owner_id not in AUTOWLC_LOADED:\n        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")\n        AUTOWLC_CHATS.update((owner_id, chat_id) for chat_id in stored)\n        AUTOWLC_LOADED.add(owner_id)\n    return AUTOWLC_CHATS
 
 AUTOWLC_LINES = [
     "Jangan cuma jadi pajangan grup ya, wajib nimbrung! 😼",
@@ -214,7 +214,7 @@ def _autowlc_text(name, line, frame):
 async def toggle_auto_welcome(client, message):
     """Toggle automatic welcome animation in the current group."""
     chat = message.chat
-    if not chat or chat.type not in ("group", "supergroup"):
+    chat_type = getattr(chat.type, "value", str(chat.type)).lower() if chat else ""\n    if not chat or chat_type not in ("group", "supergroup"):
         await message.reply_text("Perintah <code>.autowlc</code> hanya bisa digunakan di grup.")
         return
 
@@ -260,7 +260,7 @@ async def automatic_shy_cat_welcome(client, message):
             continue
         display_name = escape(user.first_name or "teman baru")
         mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
-        line = random.choice(AUTOWLC_LINES)
+        recent_key = (client.me.id, message.chat.id)\n        previous_line = AUTOWLC_RECENT.get(recent_key)\n        choices = [item for item in AUTOWLC_LINES if item != previous_line] or AUTOWLC_LINES\n        line = random.choice(choices)\n        AUTOWLC_RECENT[recent_key] = line
         animation = None
         try:
             animation = await message.reply_text(
