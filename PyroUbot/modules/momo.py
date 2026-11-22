@@ -248,7 +248,7 @@ async def toggle_auto_welcome(client, message):
         )
 
 
-@PY.on_message(filters.group & filters.new_chat_members, group=5)
+@PY.UBOT(filters.group & filters.new_chat_members)
 async def automatic_shy_cat_welcome(client, message):
     """Welcome each newly joined member with a randomized animated cat message."""
     if (client.me.id, message.chat.id) not in AUTOWLC_CHATS:
