@@ -1,6 +1,7 @@
 """Cute Momo text animation command."""
 
 import asyncio
+from html import escape
 
 from PyroUbot import *
 
@@ -13,6 +14,7 @@ __HELP__ = """
 Setiap adegan akan diperbarui pada satu pesan yang sama.
 
 <code>{0}momo2</code> — Momo versi kocak dan ngeselin, punya cerita kentang goreng.
+<code>{0}wlc</code> — Si Kucing Pemalu menyambut anggota baru (balas pesan layanan anggota bergabung).
 </blockquote>
 """
 
@@ -97,5 +99,66 @@ async def momo2_animation(client, message):
         if animation is not None:
             try:
                 await animation.edit_text(f"Animasi Momo2 terhenti: <code>{type(error).__name__}</code>")
+            except Exception:
+                pass
+
+
+# Si Kucing Pemalu — welcome animation
+WLC_FRAMES = [
+    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(⁄ ⁄•⁄ω⁄•⁄ ⁄)\\n  > 🍃</pre>A-ada orang baru...? Jangan lihat aku dulu... 😳",
+    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(,,>﹏<,,)\\n  /づ🌸</pre>E-eh... halo! Selamat datang di grup ini...\\n<i>(bersembunyi di balik bunga)</i>",
+    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n( •̀ д •́ )\\n  🍪</pre>JANGAN SALAH PAHAM! Aku menyambutmu\\nkarena disuruh admin, bukan karena senang!",
+    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)\\n  🍪</pre>Ini... ambil biskuitnya.\\nTapi jangan bilang siapa-siapa kalau aku baik. 😤",
+    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(¬///¬)\\n  🧹</pre>Peraturan grup: dilarang bikin aku malu!\\nKalau ketahuan, aku akan... akan... mute diriku sendiri!",
+    "🐱 <b>SI KUCING PEMALU</b>\\n\\n<pre> /\\_/\\\\n(๑•̀ᗝ•́)૭\\n  💨</pre>UDAH! SELAMAT DATANG!!\\nAku pergi dulu sebelum mukaku makin merah! 🙈",
+]
+
+
+@PY.UBOT("wlc")
+@PY.TOP_CMD
+async def shy_cat_welcome(client, message):
+    """Play the shy cat welcome animation when replying to a join service message."""
+    animation = None
+    try:
+        reply = message.reply_to_message
+        if not reply:
+            await message.reply_text(
+                "🐱 <b>Si Kucing Pemalu</b>\\nBalas pesan layanan <i>anggota bergabung</i> dengan <code>.wlc</code> agar aku bisa menyambutnya. 🙈"
+            )
+            return
+
+        members = getattr(reply, "new_chat_members", None) or []
+        if not members and getattr(reply, "from_user", None):
+            members = [reply.from_user]
+        if not members:
+            await message.reply_text(
+                "Aku nggak menemukan anggota baru di pesan yang kamu balas.\\n<i>Balas notifikasi anggota baru, ya!</i> 🐾"
+            )
+            return
+
+        mentions = []
+        for user in members[:10]:
+            name = escape(user.first_name or "teman baru")
+            mentions.append(f'<a href="tg://user?id={user.id}">{name}</a>')
+        welcome_target = ", ".join(mentions)
+        frames = [
+            frame.replace("Selamat datang di grup ini...", f"Selamat datang, {welcome_target}!")
+            for frame in WLC_FRAMES
+        ]
+        animation = await message.reply_text(frames[0], disable_web_page_preview=True)
+        for frame in frames[1:]:
+            await asyncio.sleep(1.25)
+            await animation.edit_text(frame, disable_web_page_preview=True)
+        await asyncio.sleep(0.7)
+        await animation.edit_text(
+            frames[-1] + "\\n\\n<i>Jangan lupa sapa anggota baru... atau biarkan aku yang malu lagi. 😾</i>",
+            disable_web_page_preview=True,
+        )
+    except Exception as error:
+        if animation is not None:
+            try:
+                await animation.edit_text(
+                    f"Animasi Si Kucing Pemalu terhenti: <code>{type(error).__name__}</code>"
+                )
             except Exception:
                 pass
