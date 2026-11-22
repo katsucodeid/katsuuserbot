@@ -275,37 +275,99 @@ async def toggle_auto_welcome(client, message):
         )
 
 
+AUTOWLC_SENT = {}
+
+
+async def _send_autowlc_welcome(client, chat_id, user, reply_message=None):
+    """Send one welcome per joining user, regardless of how Telegram reports the join."""
+    if not user or user.id == client.me.id:
+        return
+
+    now = asyncio.get_running_loop().time()
+    sent_key = (client.me.id, chat_id, user.id)
+    last_sent = AUTOWLC_SENT.get(sent_key)
+    if last_sent is not None and now - last_sent < 60:
+        return
+    AUTOWLC_SENT[sent_key] = now
+
+    # Keep this short-lived deduplication cache bounded.
+    for key, timestamp in list(AUTOWLC_SENT.items()):
+        if now - timestamp > 300:
+            AUTOWLC_SENT.pop(key, None)
+
+    display_name = escape(user.first_name or "teman baru")
+    mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
+    recent_key = (client.me.id, chat_id)
+    previous_line = AUTOWLC_RECENT.get(recent_key)
+    choices = [line for line in AUTOWLC_LINES if line != previous_line]
+    line = random.choice(choices or AUTOWLC_LINES)
+    AUTOWLC_RECENT[recent_key] = line
+
+    try:
+        send = reply_message.reply_text if reply_message else client.send_message
+        target = None if reply_message else chat_id
+        first_frame = _autowlc_text(mention, line, AUTOWLC_FRAMES[0])
+        if reply_message:
+            animation = await send(first_frame, disable_web_page_preview=True)
+        else:
+            animation = await send(target, first_frame, disable_web_page_preview=True)
+
+        for frame in AUTOWLC_FRAMES[1:]:
+            await asyncio.sleep(0.9)
+            await animation.edit_text(
+                _autowlc_text(mention, line, frame),
+                disable_web_page_preview=True,
+            )
+    except Exception:
+        # Do not block other member updates if one greeting cannot be sent.
+        return
+
+
 @PY.UBOT(filters.group & filters.service)
 async def automatic_shy_cat_welcome(client, message):
-    """Welcome every newly joined member with a randomized cat animation."""
+    """Handle members added directly or by Telegram service messages."""
     await _load_autowlc_chats(client)
-    if (client.me.id, message.chat.id) not in AUTOWLC_CHATS:
+    if not message.chat or (client.me.id, message.chat.id) not in AUTOWLC_CHATS:
         return
 
     members = getattr(message, "new_chat_members", None) or []
     for user in members:
-        if user.is_bot and user.id == client.me.id:
-            continue
+        await _send_autowlc_welcome(
+            client,
+            message.chat.id,
+            user,
+            reply_message=message,
+        )
 
-        display_name = escape(user.first_name or "teman baru")
-        mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
-        recent_key = (client.me.id, message.chat.id)
-        previous_line = AUTOWLC_RECENT.get(recent_key)
-        choices = [line for line in AUTOWLC_LINES if line != previous_line]
-        line = random.choice(choices or AUTOWLC_LINES)
-        AUTOWLC_RECENT[recent_key] = line
 
-        try:
-            animation = await message.reply_text(
-                _autowlc_text(mention, line, AUTOWLC_FRAMES[0]),
-                disable_web_page_preview=True,
-            )
-            for frame in AUTOWLC_FRAMES[1:]:
-                await asyncio.sleep(0.9)
-                await animation.edit_text(
-                    _autowlc_text(mention, line, frame),
-                    disable_web_page_preview=True,
-                )
-        except Exception:
-            # A welcome failure should not interrupt other new-member greetings.
-            continue
+@ubot.on_chat_member_updated()
+async def automatic_shy_cat_welcome_member_update(client, update):
+    """Handle join-request approvals, which arrive as member-status updates."""
+    chat = getattr(update, "chat", None)
+    if not chat or getattr(chat.type, "value", str(chat.type)).lower() not in (
+        "group",
+        "supergroup",
+    ):
+        return
+
+    await _load_autowlc_chats(client)
+    if (client.me.id, chat.id) not in AUTOWLC_CHATS:
+        return
+
+    old_member = getattr(update, "old_chat_member", None)
+    new_member = getattr(update, "new_chat_member", None)
+    if not new_member:
+        return
+
+    old_status = getattr(getattr(old_member, "status", None), "value", str(getattr(old_member, "status", ""))).lower()
+    new_status = getattr(getattr(new_member, "status", None), "value", str(getattr(new_member, "status", ""))).lower()
+
+    # A newly accepted request changes the user from left to a group member.
+    # Ignore promotions and other changes for users who were already inside.
+    active_statuses = {"member", "administrator", "owner", "creator"}
+    inactive_statuses = {"", "left", "kicked", "banned"}
+    if new_status not in active_statuses or old_status not in inactive_statuses:
+        return
+
+    user = getattr(new_member, "user", None)
+    await _send_autowlc_welcome(client, chat.id, user)
