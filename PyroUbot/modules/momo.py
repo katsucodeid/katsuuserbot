@@ -28,6 +28,7 @@ MOMO_FRAMES = [
 @PY.TOP_CMD
 async def momo_animation(client, message):
     """Play Momo's story by editing one message instead of spamming chat."""
+    animation = None
     try:
         if message.from_user and message.from_user.id == client.me.id:
             animation = message
@@ -46,6 +47,8 @@ async def momo_animation(client, message):
     except Exception as error:
         # Avoid leaving a half-played animation if Telegram rejects an edit.
         try:
+            if animation is None:
+                raise RuntimeError("Pesan animasi belum berhasil dibuat.")
             await animation.edit_text(
                 f"Animasi Momo terhenti: <code>{type(error).__name__}</code>"
             )
