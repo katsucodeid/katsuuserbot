@@ -165,8 +165,19 @@ async def shy_cat_welcome(client, message):
                 pass
 
 
-# Auto welcome state is kept per chat for the lifetime of the running userbot.
-AUTOWLC_CHATS = set()\nAUTOWLC_LOADED = set()\nAUTOWLC_RECENT = {}\n\n\nasync def _load_autowlc_chats(client):\n    owner_id = client.me.id\n    if owner_id not in AUTOWLC_LOADED:\n        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")\n        AUTOWLC_CHATS.update((owner_id, chat_id) for chat_id in stored)\n        AUTOWLC_LOADED.add(owner_id)\n    return AUTOWLC_CHATS
+# Auto welcome state and randomized welcome lines, persisted per userbot account.
+AUTOWLC_CHATS = set()
+AUTOWLC_LOADED = set()
+AUTOWLC_RECENT = {}
+
+
+async def _load_autowlc_chats(client):
+    owner_id = client.me.id
+    if owner_id not in AUTOWLC_LOADED:
+        stored = await get_list_from_vars(owner_id, "AUTOWLC_GROUPS", query="autowlc")
+        AUTOWLC_CHATS.update((owner_id, chat_id) for chat_id in stored)
+        AUTOWLC_LOADED.add(owner_id)
+
 
 AUTOWLC_LINES = [
     "Jangan cuma jadi pajangan grup ya, wajib nimbrung! 😼",
@@ -187,50 +198,55 @@ AUTOWLC_LINES = [
 ]
 
 AUTOWLC_FRAMES = [
-    "<pre>   /\\_/\\
-  ( o.o )
-   > ^ <</pre>Eh? Eh?! Ada yang masuk?!",
-    "<pre>   /\\_/\\
-  ( o.o )
-   > ^ <</pre>HALO HALO! Selamat datang, {name}! 🐾",
-    "<pre>   /\\_/\\
-  ( o.o )
-   > ^ <</pre>{line}",
-    "<pre>   /\\_/\\
-  ( o.o )
-   > ^ <</pre>Jangan cuma numpang lewat yaaa... aku awasi dari sini. 👁️",
+    "<pre>   /\\_/\\\n  ( o.o )\n   > ^ <</pre>Eh? Eh?! Ada yang masuk?!",
+    "<pre>   /\\_/\\\n  ( o.o )\n   > ^ <</pre>HALO HALO! Selamat datang, {name}! 🐾",
+    "<pre>   /\\_/\\\n  ( o.o )\n   > ^ <</pre>{line}",
+    "<pre>   /\\_/\\\n  ( o.o )\n   > ^ <</pre>Jangan cuma numpang lewat yaaa... aku awasi dari sini. 👁️",
 ]
 
 
 def _autowlc_text(name, line, frame):
-    return (
-        "<b>🐱 SI KUCING PENYAMBUT</b>\\n\\n"
-        + frame.format(name=name, line=line)
+    return "<b>🐱 SI KUCING PENYAMBUT</b>\n\n" + frame.format(
+        name=name,
+        line=line,
     )
 
 
 @PY.UBOT("autowlc")
 @PY.TOP_CMD
 async def toggle_auto_welcome(client, message):
-    """Toggle automatic welcome animation in the current group."""
+    """Enable or disable automatic welcome in the current group."""
     chat = message.chat
-    chat_type = getattr(chat.type, "value", str(chat.type)).lower() if chat else ""\n    if not chat or chat_type not in ("group", "supergroup"):
-        await message.reply_text("Perintah <code>.autowlc</code> hanya bisa digunakan di grup.")
+    chat_type = getattr(chat.type, "value", str(chat.type)).lower() if chat else ""
+    if not chat or chat_type not in ("group", "supergroup"):
+        await message.reply_text(
+            "Perintah <code>.autowlc</code> hanya bisa digunakan di grup."
+        )
+        return
+
+    if not message.from_user:
+        await message.reply_text("Perintah ini harus dijalankan langsung oleh admin grup.")
         return
 
     try:
         member = await client.get_chat_member(chat.id, message.from_user.id)
         status = str(member.status).lower()
-        if "owner" not in status and "administrator" not in status and "creator" not in status:
-            await message.reply_text("Fitur ini hanya bisa diaktifkan atau dimatikan oleh admin grup. 😼")
+        if not any(role in status for role in ("owner", "administrator", "creator")):
+            await message.reply_text(
+                "Fitur ini hanya bisa diaktifkan atau dimatikan oleh admin grup. 😼"
+            )
             return
     except Exception:
-        await message.reply_text("Aku nggak bisa memeriksa status adminmu. Pastikan bot punya akses yang diperlukan.")
+        await message.reply_text(
+            "Aku nggak bisa memeriksa status adminmu. Pastikan bot punya akses yang diperlukan."
+        )
         return
 
+    await _load_autowlc_chats(client)
+    chat_key = (client.me.id, chat.id)
+    enabled = chat_key in AUTOWLC_CHATS
     args = getattr(message, "command", []) or []
     action = args[1].lower() if len(args) > 1 else ""
-    await _load_autowlc_chats(client)\n    chat_key = (client.me.id, chat.id)\n    enabled = chat_key in AUTOWLC_CHATS
 
     if action in ("on", "aktif", "enable"):
         enabled = False
@@ -239,18 +255,30 @@ async def toggle_auto_welcome(client, message):
 
     if enabled:
         AUTOWLC_CHATS.discard(chat_key)
+        await remove_from_vars(
+            client.me.id, "AUTOWLC_GROUPS", chat.id, query="autowlc"
+        )
         await message.reply_text("😿 Auto welcome dimatikan. Si kucing kembali rebahan.")
     else:
         AUTOWLC_CHATS.add(chat_key)
+        stored = await get_list_from_vars(
+            client.me.id, "AUTOWLC_GROUPS", query="autowlc"
+        )
+        if chat.id not in stored:
+            await add_to_vars(
+                client.me.id, "AUTOWLC_GROUPS", chat.id, query="autowlc"
+            )
         await message.reply_text(
-            "😼 <b>Auto welcome aktif!</b>\\nSetiap anggota baru akan disambut otomatis.\\n"
+            "😼 <b>Auto welcome aktif!</b>\n"
+            "Setiap anggota baru akan disambut otomatis.\n"
             "Gunakan <code>.autowlc off</code> untuk mematikannya."
         )
 
 
 @PY.UBOT(filters.group & filters.new_chat_members)
 async def automatic_shy_cat_welcome(client, message):
-    """Welcome each newly joined member with a randomized animated cat message."""
+    """Welcome every newly joined member with a randomized cat animation."""
+    await _load_autowlc_chats(client)
     if (client.me.id, message.chat.id) not in AUTOWLC_CHATS:
         return
 
@@ -258,10 +286,15 @@ async def automatic_shy_cat_welcome(client, message):
     for user in members:
         if user.is_bot and user.id == client.me.id:
             continue
+
         display_name = escape(user.first_name or "teman baru")
         mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
-        recent_key = (client.me.id, message.chat.id)\n        previous_line = AUTOWLC_RECENT.get(recent_key)\n        choices = [item for item in AUTOWLC_LINES if item != previous_line] or AUTOWLC_LINES\n        line = random.choice(choices)\n        AUTOWLC_RECENT[recent_key] = line
-        animation = None
+        recent_key = (client.me.id, message.chat.id)
+        previous_line = AUTOWLC_RECENT.get(recent_key)
+        choices = [line for line in AUTOWLC_LINES if line != previous_line]
+        line = random.choice(choices or AUTOWLC_LINES)
+        AUTOWLC_RECENT[recent_key] = line
+
         try:
             animation = await message.reply_text(
                 _autowlc_text(mention, line, AUTOWLC_FRAMES[0]),
@@ -274,5 +307,5 @@ async def automatic_shy_cat_welcome(client, message):
                     disable_web_page_preview=True,
                 )
         except Exception:
-            # A welcome failure should not interrupt handling other new members.
+            # A welcome failure should not interrupt other new-member greetings.
             continue
