@@ -275,7 +275,7 @@ async def toggle_auto_welcome(client, message):
         )
 
 
-@PY.UBOT(filters.group & filters.new_chat_members)
+@PY.UBOT(filters.group & filters.service)
 async def automatic_shy_cat_welcome(client, message):
     """Welcome every newly joined member with a randomized cat animation."""
     await _load_autowlc_chats(client)
