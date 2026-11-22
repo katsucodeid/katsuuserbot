@@ -59,14 +59,14 @@ async def momo_animation(client, message):
 
 
 MOMO2_FRAMES = [
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n ( •̀ᴗ•́ )\\n /づ📢</pre>Hei! Hei! Kamu! Ada pengumuman penting!",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (๑•̀ㅂ•́)و✧\\n /づ📢</pre>Jangan ke mana-mana. Ini serius banget!",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (¬_¬ )\\n /づ...</pre>Jadi... kamu punya kentang goreng?",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (☆▽☆)\\n  🍟🍟🍟</pre>WAAAAH ADA! MOMO PINJAM SATU YA!",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (๑´ڡ`๑)\\n  🍟</pre><i>KREK KREK KREK</i> ...enak banget!",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (⊙_⊙)\\n  . . .</pre>Lho? Kok tinggal satu? Perasaan tadi banyak...",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (¬‿¬)\\n  🍟</pre>Tenang, aku nggak makan kok. Ini kentangnya yang menghilang sendiri.",
-    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\\n\\n<pre> (\\\\_/)\\n (ᵔᴥᵔ)\\n /づ💨</pre>Oke dadah! Makasih traktirannya, bestie! 😭🤣",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n ( •̀ᴗ•́ )\n /づ📢</pre>Hei! Hei! Kamu! Ada pengumuman penting!",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (๑•̀ㅂ•́)و✧\n /づ📢</pre>Jangan ke mana-mana. Ini serius banget!",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (¬_¬ )\n /づ...</pre>Jadi... kamu punya kentang goreng?",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (☆▽☆)\n  🍟🍟🍟</pre>WAAAAH ADA! MOMO PINJAM SATU YA!",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (๑´ڡ`๑)\n  🍟</pre><i>KREK KREK KREK</i> ...enak banget!",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (⊙_⊙)\n  . . .</pre>Lho? Kok tinggal satu? Perasaan tadi banyak...",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (¬‿¬)\n  🍟</pre>Tenang, aku nggak makan kok. Ini kentangnya yang menghilang sendiri.",
+    "🐰 <b>MOMO MODE: SUPER NYEBELIN</b>\n\n<pre> (\\_/)\n (ᵔᴥᵔ)\n /づ💨</pre>Oke dadah! Makasih traktirannya, bestie! 😭🤣",
 ]
 
 
@@ -90,7 +90,7 @@ async def momo2_animation(client, message):
 
         await asyncio.sleep(0.7)
         await animation.edit_text(
-            MOMO2_FRAMES[-1] + "\\n\\n<i>Ketik .momo2 kalau mau dijahilin lagi. Momo nggak kapok! 💗</i>",
+            MOMO2_FRAMES[-1] + "\n\n<i>Ketik .momo2 kalau mau dijahilin lagi. Momo nggak kapok! 💗</i>",
             disable_web_page_preview=True,
         )
     except Exception as error:
