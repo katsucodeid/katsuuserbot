@@ -14,7 +14,7 @@ except RuntimeError:
 
 from pyrogram import Client, filters
 from pyrogram.enums import ParseMode 
-from pyrogram.handlers import CallbackQueryHandler, MessageHandler
+from pyrogram.handlers import CallbackQueryHandler, MessageHandler, ChatMemberUpdatedHandler
 from pyrogram.types import Message
 from pytgcalls import PyTgCalls
 from pytgcalls import filters as fl
@@ -77,6 +77,7 @@ class Ubot(Client):
     _translate = {}
     _language = {}
     _message_handlers = []
+    _chat_member_updated_handlers = []
     _get_my_peer = {}
 
     def __init__(self, **kwargs):
@@ -90,6 +91,18 @@ class Ubot(Client):
                 self._message_handlers.append(handler_data)
             for ub in self._ubot:
                 ub.add_handler(MessageHandler(func, filters), group)
+            return func
+
+        return decorator
+
+    def on_chat_member_updated(self, filters=None, group=-1):
+        """Register chat-member updates for every connected userbot account."""
+        def decorator(func):
+            handler_data = (func, filters, group)
+            if handler_data not in self._chat_member_updated_handlers:
+                self._chat_member_updated_handlers.append(handler_data)
+            for ub in self._ubot:
+                ub.add_handler(ChatMemberUpdatedHandler(func, filters), group)
             return func
 
         return decorator
@@ -168,6 +181,8 @@ class Ubot(Client):
         self._get_my_id.append(self.me.id)
         for func, message_filters, group in self._message_handlers:
             self.add_handler(MessageHandler(func, message_filters), group)
+        for func, member_filters, group in self._chat_member_updated_handlers:
+            self.add_handler(ChatMemberUpdatedHandler(func, member_filters), group)
         self._translate[self.me.id] = "id"
         self.set_language_cache(self.me.id, await get_lang(self.me.id, scope="ubot"), scope="ubot")
         print(f"[INFO] - ({self.me.id}) - STARTED")
