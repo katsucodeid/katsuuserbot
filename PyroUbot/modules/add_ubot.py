@@ -113,7 +113,7 @@ async def _(client, message):
 
         buttons = BTN.START(message)
         msg = await MSG.START(message)
-        pantek = "https://files.catbox.moe/pbdno4.jpg"
+        pantek = "https://files.catbox.moe/x54wvy.jpg"
 
         await bot.send_photo(
             user_id,
