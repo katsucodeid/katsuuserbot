@@ -1,8 +1,5 @@
 import asyncio
-import base64
 import importlib
-from io import BytesIO
-from pathlib import Path
 from datetime import datetime, timedelta
 
 from pyrogram.enums import SentCodeType
@@ -116,20 +113,14 @@ async def _(client, message):
 
         buttons = BTN.START(message)
         msg = await MSG.START(message)
-        # Foto sambutan disimpan di repository agar tidak bergantung pada URL eksternal.
-        photo_asset = Path(__file__).resolve().parent.parent / "assets" / "start-welcome.jpg.b64"
-        photo_data = base64.b64decode(photo_asset.read_text(encoding="ascii"))
-        photo = BytesIO(photo_data)
-        photo.name = "start-welcome.jpg"
-        try:
-            await bot.send_photo(
-                user_id,
-                photo,
-                caption=msg,
-                reply_markup=InlineKeyboardMarkup(buttons) if buttons else None
-            )
-        finally:
-            photo.close()
+        pantek = "https://files.catbox.moe/pbdno4.jpg"
+
+        await bot.send_photo(
+            user_id,
+            pantek,
+            caption=msg,
+            reply_markup=InlineKeyboardMarkup(buttons) if buttons else None
+        )
         print(f"START command sent to user {user_id}")
     except Exception as e:
         print(f"Error in START command: {e}")
