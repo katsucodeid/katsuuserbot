@@ -1,3 +1,5 @@
+import os
+import tempfile
 from urllib.parse import parse_qs, urlparse
 
 from pyrogram.errors import RPCError
@@ -9,10 +11,11 @@ __HELP__ = """
 <blockquote>Bantuan Untuk Copy
 
 Perintah: <code>{0}copy</code> [tautan_pesan_telegram]
-Menyalin pesan Telegram dari tautan publik, grup/channel privat, atau tautan pesan pribadi seperti:
+Mengunduh pesan Telegram dari tautan publik, grup/channel privat, atau tautan pesan pribadi seperti:
 <code>tg://openmessage?user_id=8309861951&message_id=43184</code>
 
-Teks, foto, video, audio, voice, dokumen, animasi, stiker, dan jenis pesan lain disalin mengikuti dukungan Telegram.</blockquote>
+Media dikirim ulang sebagai berkas. Pesan teks dikemas menjadi file .txt.
+Berkas sementara otomatis dihapus setelah proses pengiriman selesai.</blockquote>
 """
 
 
@@ -52,15 +55,42 @@ def _parse_message_link(link):
     return parts[0], int(parts[-1])
 
 
+def _source_filename(source):
+    """Get a safe filename from the media, with a sensible fallback."""
+    for media_name in (
+        "document", "video", "audio", "voice", "animation",
+        "video_note", "sticker", "photo"
+    ):
+        media = getattr(source, media_name, None)
+        if media:
+            name = getattr(media, "file_name", None)
+            if name:
+                return os.path.basename(name)
+
+            extensions = {
+                "photo": ".jpg",
+                "video": ".mp4",
+                "audio": ".mp3",
+                "voice": ".ogg",
+                "animation": ".mp4",
+                "video_note": ".mp4",
+                "sticker": ".webp",
+            }
+            return f"telegram_message_{source.id}{extensions.get(media_name, '.bin')}"
+
+    return f"telegram_message_{source.id}.bin"
+
+
 async def nyolongnih(client, message):
     ggl = await EMO.GAGAL(client)
     prs = await EMO.PROSES(client)
+
     try:
         link = get_arg(message)
         if not link:
             return await message.edit(f"{ggl}**Masukkan tautan pesan Telegram yang valid.**")
 
-        await message.edit(f"{prs}Mengambil pesan Telegram...")
+        await message.edit(f"{prs}Mengambil dan mengunduh pesan Telegram...")
         peer, message_id = _parse_message_link(link)
         source = await client.get_messages(peer, message_id)
         if not source or getattr(source, "empty", False) or not source.id:
@@ -68,20 +98,54 @@ async def nyolongnih(client, message):
                 f"{ggl}**Pesan tidak ditemukan atau akun tidak memiliki akses ke pesan tersebut.**"
             )
 
-        # Message.copy mempertahankan tipe media, caption, entities, dan metadata yang didukung Telegram.
-        await source.copy(message.chat.id)
+        # Semua file dibuat di direktori sementara. TemporaryDirectory akan
+        # membersihkannya, termasuk ketika proses upload mengalami kegagalan.
+        with tempfile.TemporaryDirectory(prefix="katsu_copy_") as temp_dir:
+            if source.media:
+                filename = _source_filename(source)
+                local_path = os.path.join(temp_dir, filename)
+                downloaded_path = await source.download(file_name=local_path)
+                if not downloaded_path or not os.path.isfile(downloaded_path):
+                    raise RuntimeError("Pesan berhasil ditemukan, tetapi berkas gagal diunduh.")
+
+                await client.send_document(
+                    chat_id=message.chat.id,
+                    document=downloaded_path,
+                    caption=source.caption or None,
+                    caption_entities=source.caption_entities or None,
+                )
+            else:
+                # Pesan teks tidak memiliki media untuk diunduh; simpan isi
+                # pesan sebagai .txt lalu kirim dengan alur upload yang sama.
+                text_content = source.text or source.caption
+                if not text_content:
+                    raise ValueError("Pesan ini tidak memiliki teks atau media yang dapat diunduh.")
+
+                local_path = os.path.join(
+                    temp_dir, f"telegram_message_{source.id}.txt"
+                )
+                with open(local_path, "w", encoding="utf-8") as file:
+                    file.write(text_content)
+
+                await client.send_document(
+                    chat_id=message.chat.id,
+                    document=local_path,
+                    caption=f"Salinan pesan teks (ID: {source.id})",
+                )
+
+        # Hapus perintah hanya setelah berkas berhasil dikirim.
         await message.delete()
 
     except ValueError as error:
         return await message.edit(f"{ggl}**{str(error)}**")
     except RPCError as error:
         return await message.edit(
-            f"{ggl}**Telegram menolak akses/salin pesan:** <code>{str(error)[:500]}</code>"
+            f"{ggl}**Telegram menolak akses/pengiriman pesan:** <code>{str(error)[:500]}</code>"
         )
     except Exception as error:
         try:
             return await message.edit(
-                f"{ggl}**Gagal menyalin pesan:** <code>{str(error)[:500]}</code>"
+                f"{ggl}**Gagal mengunduh atau mengirim pesan:** <code>{str(error)[:500]}</code>"
             )
         except Exception:
             return await message.reply_text(str(error)[:1000])
