@@ -114,7 +114,7 @@ async def _apply_subscription(user_id: int, tier: str, months: int):
     base = now
     if isinstance(current_expiry, datetime):
         if current_expiry.tzinfo is None:
-            current_expiry = current_expiry.replace(tzinfo=JAKARTA)
+            current_expiry = current_expiry.replace(tzinfo=timezone.utc).astimezone(JAKARTA)
         if current_expiry > now:
             base = current_expiry
     expiry = base + relativedelta(months=months)
@@ -411,7 +411,12 @@ async def kci_history(client, message: Message):
         kind = html.escape(str(row.get("type", "transaction")))
         amount = _fmt(row.get("amount", 0))
         when = row.get("created_at")
-        date_text = when.astimezone(JAKARTA).strftime("%d-%m-%Y %H:%M") if isinstance(when, datetime) else "-"
+        if isinstance(when, datetime):
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            date_text = when.astimezone(JAKARTA).strftime("%d-%m-%Y %H:%M")
+        else:
+            date_text = "-"
         direction = "Masuk" if row.get("to_id") == user_id else "Keluar"
         lines.append(f"• {date_text} · {kind} · {direction} · <b>{amount} KCI</b>")
     await message.reply_text("\n".join(lines))
