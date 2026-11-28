@@ -56,6 +56,11 @@ class MSG:
 • <b>{translate_text(language, 'start_premium')}</b>
 • <b>{translate_text(language, 'start_ultra')}</b>
 
+<b>🪙 KATSUCOINID (KCI)</b>
+• Nilai acuan <b>1 KCI = Rp100</b> · Userbot <b>150 KCI (Rp15.000)</b> · Ultra <b>250 KCI (Rp25.000)</b>
+• Bonus awal <b>5 KCI</b> · Daily <b>2 KCI</b> · Referral <b>+10 KCI</b>
+<i>KCI adalah kredit internal dan tidak dapat dicairkan menjadi Rupiah.</i>
+
 🚀 {translate_text(language, 'start_developer', owner_link=owner_link)}
 
 {translate_text(language, 'start_total_userbot', total=len(ubot._ubot))}

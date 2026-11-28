@@ -46,7 +46,7 @@ AUTO_DISCOUNT_VAR = "PAYMENT_AUTO_DISCOUNT"
 PROMO_CODES_VAR = "PAYMENT_PROMO_CODES"
 DEFAULT_AUTO_DISCOUNT = {"threshold": 40000, "percent": 12}
 PACKAGE_PRICE = {
-    "premium": 10000,
+    "premium": 15000,
     "ultra": 25000,
     "upgrade": 5000,
 }
@@ -559,16 +559,58 @@ async def _(client, callback_query):
     if not 1 <= months <= 12:
         return await callback_query.answer(_t(language, "months_range"), show_alert=True)
     PAYMENT_MONTH[user_id] = months
+    PAYMENT_TIER[user_id] = tier
+    amount = PACKAGE_PRICE[tier] * months
+    kci_amount = {"premium": 150, "ultra": 250, "upgrade": 50}[tier] * months
+    buttons = [
+        [InlineKeyboardButton(f"🪙 Bayar dengan KCI ({kci_amount} KCI)", callback_data=f"kci_checkout {tier} {months}")],
+        [InlineKeyboardButton(f"💳 Pembayaran biasa ({_format_rupiah(amount)})", callback_data=f"cash_checkout {tier} {months}")],
+        [InlineKeyboardButton("⬅️ Kembali", callback_data="home")],
+    ]
+    await callback_query.message.edit_text(
+        f"<b>🛒 Konfirmasi Pembelian</b>\n\nPaket: <b>{PACKAGE_LABEL[tier]}</b>\n"
+        f"Durasi: <b>{months} bulan</b>\nNilai KCI: <b>1 KCI = Rp100</b>\nSilakan pilih metode pembayaran:",
+        reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
+    await callback_query.answer()
 
+
+@PY.CALLBACK("^kci_checkout")
+async def kci_checkout_callback(client, callback_query):
+    user_id = int(callback_query.from_user.id)
+    data = callback_query.data.split()
+    if len(data) != 3 or data[1] not in {"premium", "ultra", "upgrade"} or not data[2].isdigit():
+        return await callback_query.answer("Data pembelian KCI tidak valid.", show_alert=True)
+    try:
+        from PyroUbot.modules.katsucoin import purchase_with_kci
+        result = await purchase_with_kci(user_id, data[1], int(data[2]))
+    except ValueError as error:
+        return await callback_query.answer(str(error), show_alert=True)
+    except Exception as error:
+        return await callback_query.answer(f"Gagal memproses KCI: {error}", show_alert=True)
+    await callback_query.message.edit_text(result, disable_web_page_preview=True)
+    await callback_query.answer("Pembelian KCI berhasil.")
+
+
+@PY.CALLBACK("^cash_checkout")
+async def cash_checkout_callback(client, callback_query):
+    user_id = int(callback_query.from_user.id)
+    language = await _payment_language(user_id)
+    data = callback_query.data.split()
+    if len(data) != 3 or data[1] not in {"premium", "ultra", "upgrade"} or not data[2].isdigit():
+        return await callback_query.answer("Data pembayaran tidak valid.", show_alert=True)
+    tier, months = data[1], int(data[2])
+    if not 1 <= months <= 12:
+        return await callback_query.answer(_t(language, "months_range"), show_alert=True)
+    PAYMENT_TIER[user_id] = tier
+    PAYMENT_MONTH[user_id] = months
     if await _is_auto_payment_enabled():
         if not _is_pakasir_ready():
             return await callback_query.answer(_t(language, "payment_config_missing"), show_alert=True)
         await callback_query.message.delete()
         await _send_pakasir_invoice(client, user_id, tier, months)
-        return
-
-    await callback_query.message.delete()
-    await _send_manual_payment_invoice(user_id, tier, months)
+    else:
+        await callback_query.message.delete()
+        await _send_manual_payment_invoice(user_id, tier, months)
 
 
 @PY.CALLBACK("^(?:(?:ultra_|upgrade_)?(?:kurang|tambah))")
