@@ -17,6 +17,21 @@ from PyroUbot.config import DEVS, is_owner
 from PyroUbot.core.database import mongodb
 
 __MODULE__ = "KatsuCoinID"
+__HELP__ = """
+<blockquote><b>🪙 KATSUCOINID (KCI)</b>
+
+• <code>/kci</code> — melihat wallet dan saldo.
+• <code>/dailykci</code> — klaim reward harian.
+• <code>/tf user_id jumlah</code> — transfer KCI.
+• <code>/kcitx</code> — riwayat transaksi.
+• <code>/buykci premium 1</code> — membeli Premium dengan KCI.
+• <code>/buykci ultra 1</code> — membeli Ultra Premium dengan KCI.
+• <code>/upgradekci 1</code> — upgrade Premium ke Ultra.
+• <code>/kciaward user_id jumlah alasan</code> — reward khusus Owner/Developer.
+
+<i>KCI saat ini adalah kredit internal bot, bukan aset blockchain atau saldo rupiah yang dapat dicairkan.</i>
+</blockquote>
+"""
 
 WALLETS = mongodb.katsucoin_wallets
 TRANSACTIONS = mongodb.katsucoin_transactions
