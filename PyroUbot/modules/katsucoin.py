@@ -38,13 +38,13 @@ TRANSACTIONS = mongodb.katsucoin_transactions
 DAILY_CLAIMS = mongodb.katsucoin_daily_claims
 JAKARTA = ZoneInfo("Asia/Jakarta")
 
-WELCOME_REWARD = 25
-DAILY_REWARD = 10
+WELCOME_REWARD = 5
+DAILY_REWARD = 2
 REFERENCE_PRICE_IDR = 100
 
-# Existing cash package prices in payment.py are Rp10,000 / Rp25,000 /
-# Rp5,000 per month. At the Rp100 reference unit, these map to 100 / 250 / 50 KCI.
-PACKAGE_KCI = {"premium": 100, "ultra": 250, "upgrade": 50}
+# KCI package pricing uses Rp100/KCI. Userbot/Premium is Rp15,000/month;
+# Ultra Premium is Rp25,000/month; Premium-to-Ultra upgrade is Rp5,000/month.
+PACKAGE_KCI = {"premium": 150, "ultra": 250, "upgrade": 50}
 PACKAGE_LABEL = {"premium": "Premium", "ultra": "Ultra Premium", "upgrade": "Upgrade Premium ke Ultra Premium"}
 _economy_lock = asyncio.Lock()
 
@@ -290,7 +290,7 @@ async def kci_buy_package(client, message: Message):
     if len(args) < 2 or args[1].lower() not in {"premium", "ultra"}:
         return await message.reply_text(
             "Format: <code>/buykci premium [bulan]</code> atau <code>/buykci ultra [bulan]</code>\n"
-            "Harga: Premium 100 KCI/bulan · Ultra 250 KCI/bulan."
+            "Harga: Userbot/Premium 150 KCI/bulan · Ultra 250 KCI/bulan."
         )
 
     user_id = int(message.from_user.id)
