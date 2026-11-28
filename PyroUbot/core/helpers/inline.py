@@ -147,6 +147,7 @@ class BTN:
         if not is_owner(message.from_user.id):
             button = [
                 [InlineKeyboardButton(translate_text(language, "buy_userbot"), callback_data="bahan")],
+                [InlineKeyboardButton("🪙 KatsuCoinID (KCI)", callback_data="kci_panel")],
                 [InlineKeyboardButton(translate_text(language, "change_language"), callback_data="change_language")],
                 [
                     InlineKeyboardButton(translate_text(language, "public_group"), url="https://t.me/pyroubot_grup")
@@ -164,6 +165,7 @@ class BTN:
             button = [
                 [InlineKeyboardButton(translate_text(language, "bot_owner_commands"), callback_data="owner_menu_home")],
                 [InlineKeyboardButton(translate_text(language, "create_userbot"), callback_data="bahan")],
+                [InlineKeyboardButton("🪙 KatsuCoinID (KCI)", callback_data="kci_panel")],
                 [InlineKeyboardButton(translate_text(language, "change_language"), callback_data="change_language")],
                 [
                     InlineKeyboardButton(translate_text(language, "gitpull"), callback_data="cb_gitpull"),
