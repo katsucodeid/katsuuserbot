@@ -7,7 +7,7 @@ KatsuCoinID (KCI) pada tahap ini adalah **kredit internal ekosistem bot**, disim
 | Perintah | Fungsi |
 |---|---|
 | `/kci` | Membuat wallet saat pertama digunakan dan melihat saldo |
-| `/dailykci` | Klaim reward harian 10 KCI, sekali per tanggal WIB |
+| `/dailykci` | Klaim reward harian 2 KCI, sekali per tanggal WIB |
 | `/tf <user_id> <jumlah>` | Transfer KCI ke Telegram numeric user ID |
 | `/kcitx` | Melihat 10 transaksi terbaru |
 | `/buykci premium [bulan]` | Membeli Premium dengan KCI |
@@ -26,8 +26,8 @@ Owner yang tercantum dalam konfigurasi owner dinamis dan Developer yang ID-nya t
 
 ## Reward
 
-- Bonus wallet baru: 25 KCI sekali saat pengguna pertama kali menjalankan `/kci`.
-- Reward harian: 10 KCI sekali per hari kalender Asia/Jakarta melalui `/dailykci`.
+- Bonus wallet baru: 5 KCI sekali saat pengguna pertama kali menjalankan `/kci`.
+- Reward harian: 2 KCI sekali per hari kalender Asia/Jakarta melalui `/dailykci`.
 - Owner/Developer tidak memerlukan klaim reward karena saldo mereka unlimited.
 - Reward admin dapat diberikan melalui `/kciaward` dan wajib menyertakan alasan jika ingin jejak audit yang jelas.
 
