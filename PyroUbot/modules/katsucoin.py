@@ -7,10 +7,11 @@ import asyncio
 import html
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+from urllib.parse import quote
 
 from dateutil.relativedelta import relativedelta
 from pymongo.errors import DuplicateKeyError
-from pyrogram.types import Message
+from pyrogram.types import Message, InlineKeyboardButton, InlineKeyboardMarkup
 
 from PyroUbot import *
 from PyroUbot.config import DEVS, is_owner
@@ -21,6 +22,7 @@ __HELP__ = """
 <blockquote><b>🪙 KATSUCOINID (KCI)</b>
 
 • <code>/kci</code> — melihat wallet dan saldo.
+• Tombol KatsuCoinID di /start — panel wallet, daily, referral, dan riwayat.
 • <code>/dailykci</code> — klaim reward harian.
 • <code>/tf user_id jumlah</code> — transfer KCI.
 • <code>/kcitx</code> — riwayat transaksi.
@@ -28,6 +30,7 @@ __HELP__ = """
 • <code>/buykci ultra 1</code> — membeli Ultra Premium dengan KCI.
 • <code>/upgradekci 1</code> — upgrade Premium ke Ultra.
 • <code>/kciaward user_id jumlah alasan</code> — reward khusus Owner/Developer.
+• <code>/referral</code> — link referral dan statistik.
 
 <i>KCI saat ini adalah kredit internal bot, bukan aset blockchain atau saldo rupiah yang dapat dicairkan.</i>
 </blockquote>
@@ -36,10 +39,12 @@ __HELP__ = """
 WALLETS = mongodb.katsucoin_wallets
 TRANSACTIONS = mongodb.katsucoin_transactions
 DAILY_CLAIMS = mongodb.katsucoin_daily_claims
+REFERRALS = mongodb.katsucoin_referrals
 JAKARTA = ZoneInfo("Asia/Jakarta")
 
 WELCOME_REWARD = 5
 DAILY_REWARD = 2
+REFERRAL_REWARD = 10
 REFERENCE_PRICE_IDR = 100
 
 # KCI package pricing uses Rp100/KCI. Userbot/Premium is Rp15,000/month;
@@ -108,6 +113,60 @@ async def _notify(user_id: int, text: str) -> bool:
         return False
 
 
+async def register_start_and_referral(user_id: int, first_name: str = "", payload: str = None):
+    """Create a first-time wallet and safely attribute a Telegram deep-link referral."""
+    created = await _ensure_wallet(user_id, first_name)
+    if not created:
+        return False
+    if not _is_kci_privileged(user_id):
+        await _credit(user_id, WELCOME_REWARD)
+        await _record("welcome_reward", WELCOME_REWARD, to_id=user_id)
+    if payload and payload.startswith("ref_"):
+        try:
+            referrer_id = int(payload[4:])
+        except (TypeError, ValueError):
+            referrer_id = 0
+        if referrer_id and referrer_id not in {int(user_id), int(bot.me.id)}:
+            await _ensure_wallet(referrer_id)
+            try:
+                await REFERRALS.insert_one({"_id": int(user_id), "referrer_id": referrer_id,
+                    "created_at": datetime.now(timezone.utc), "reward": REFERRAL_REWARD})
+            except DuplicateKeyError:
+                pass
+            else:
+                await _credit(referrer_id, REFERRAL_REWARD)
+                await _record("referral_reward", REFERRAL_REWARD, from_id=user_id, to_id=referrer_id,
+                    detail={"referred_user_id": int(user_id)})
+                await _notify(referrer_id, "🎉 <b>Referral KatsuCoinID berhasil!</b>\n"
+                    f"Pengguna baru <code>{int(user_id)}</code> bergabung melalui link kamu.\n"
+                    f"Reward: <b>+{_fmt(REFERRAL_REWARD)} KCI</b>")
+    return True
+
+
+async def _referral_link(user_id: int) -> str:
+    username = getattr(bot.me, "username", None)
+    return f"https://t.me/{username}?start=ref_{int(user_id)}" if username else ""
+
+
+async def _edit_kci_message(message, text, reply_markup=None):
+    if getattr(message, "photo", None):
+        return await message.edit_caption(text, reply_markup=reply_markup)
+    return await message.edit_text(text, reply_markup=reply_markup)
+
+
+async def _kci_panel_text(user_id: int) -> str:
+    await _ensure_wallet(user_id)
+    balance = "∞ (Owner/Developer)" if _is_kci_privileged(user_id) else f"{_fmt(await _wallet_balance(user_id))} KCI"
+    referrals = await REFERRALS.count_documents({"referrer_id": int(user_id)})
+    return ("<b>🪙 KATSUCOINID</b>\n━━━━━━━━━━━━━━━━━━\n"
+        f"<b>Saldo:</b> <code>{balance}</code>\n"
+        "<b>Nilai acuan:</b> 1 KCI = Rp100\n"
+        "<b>Userbot 1 bulan:</b> 150 KCI (Rp15.000)\n"
+        f"<b>Bonus awal:</b> {WELCOME_REWARD} KCI · <b>Daily:</b> {DAILY_REWARD} KCI\n"
+        f"<b>Referral berhasil:</b> {referrals} pengguna · +{REFERRAL_REWARD} KCI/referral\n\n"
+        "KCI adalah kredit internal KatsuCode, bukan aset blockchain dan tidak dapat dicairkan menjadi Rupiah.")
+
+
 async def _apply_subscription(user_id: int, tier: str, months: int):
     now = _now()
     current_expiry = await get_expired_date(user_id)
@@ -173,6 +232,103 @@ async def kci_wallet(client, message: Message):
         "Gunakan /kcitx untuk melihat riwayat transaksi.\n\n"
         "<i>Saldo ini merupakan kredit internal bot, bukan aset blockchain atau saldo rupiah yang dapat dicairkan.</i>"
     )
+
+
+@PY.CALLBACK("^kci_panel$")
+async def kci_panel_callback(client, callback_query):
+    user_id = int(callback_query.from_user.id)
+    text = await _kci_panel_text(user_id)
+    buttons = [
+        [InlineKeyboardButton("🎁 Klaim Daily Reward", callback_data="kci_daily_panel")],
+        [InlineKeyboardButton("🔗 Link Referral Saya", callback_data="kci_referral_panel")],
+        [InlineKeyboardButton("📜 Riwayat KCI", callback_data="kci_history_panel")],
+    ]
+    try:
+        await _edit_kci_message(callback_query.message, text, InlineKeyboardMarkup(buttons))
+    except Exception:
+        await bot.send_message(user_id, text, reply_markup=InlineKeyboardMarkup(buttons))
+    await callback_query.answer()
+
+
+@PY.CALLBACK("^kci_referral_panel$")
+async def kci_referral_callback(client, callback_query):
+    user_id = int(callback_query.from_user.id)
+    link = await _referral_link(user_id)
+    count = await REFERRALS.count_documents({"referrer_id": user_id})
+    if not link:
+        return await callback_query.answer("Username bot belum tersedia.", show_alert=True)
+    share_url = "https://t.me/share/url?url=" + quote(link, safe="") + "&text=" + quote("Gabung KatsuCode dan kumpulkan KatsuCoinID (KCI) lewat link ini!", safe="")
+    text = ("<b>🔗 REFERRAL KATSUCOINID</b>\n\n"
+        f"Link kamu:\n<code>{link}</code>\n\n"
+        f"Referral berhasil: <b>{count}</b> pengguna\n"
+        f"Reward: <b>+{REFERRAL_REWARD} KCI</b> untuk setiap pengguna baru yang memulai bot lewat link kamu.\n"
+        "Satu akun hanya dapat dihitung satu kali; referral diri sendiri tidak berlaku.")
+    buttons = [[InlineKeyboardButton("📤 Bagikan Link", url=share_url)],
+        [InlineKeyboardButton("⬅️ Kembali ke KCI", callback_data="kci_panel")]]
+    await _edit_kci_message(callback_query.message, text, InlineKeyboardMarkup(buttons))
+    await callback_query.answer()
+
+
+@PY.CALLBACK("^kci_daily_panel$")
+async def kci_daily_panel_callback(client, callback_query):
+    user_id = int(callback_query.from_user.id)
+    await _ensure_wallet(user_id)
+    if _is_kci_privileged(user_id):
+        return await callback_query.answer("Akun Owner/Developer memiliki saldo unlimited.", show_alert=True)
+    claim_id = f"{user_id}:{_now().date().isoformat()}"
+    async with _economy_lock:
+        try:
+            await DAILY_CLAIMS.insert_one({"_id": claim_id, "user_id": user_id,
+                "amount": DAILY_REWARD, "created_at": datetime.now(timezone.utc)})
+        except DuplicateKeyError:
+            return await callback_query.answer("Daily reward sudah diklaim hari ini.", show_alert=True)
+        await _credit(user_id, DAILY_REWARD)
+        await _record("daily_reward", DAILY_REWARD, to_id=user_id)
+    await callback_query.answer(f"+{DAILY_REWARD} KCI berhasil diklaim!", show_alert=True)
+    text = await _kci_panel_text(user_id)
+    buttons = [
+        [InlineKeyboardButton("🎁 Klaim Daily Reward", callback_data="kci_daily_panel")],
+        [InlineKeyboardButton("🔗 Link Referral Saya", callback_data="kci_referral_panel")],
+        [InlineKeyboardButton("📜 Riwayat KCI", callback_data="kci_history_panel")],
+    ]
+    await _edit_kci_message(callback_query.message, text, InlineKeyboardMarkup(buttons))
+
+
+@PY.CALLBACK("^kci_history_panel$")
+async def kci_history_panel_callback(client, callback_query):
+    user_id = int(callback_query.from_user.id)
+    cursor = TRANSACTIONS.find({"$or": [{"from_id": user_id}, {"to_id": user_id}]}).sort("created_at", -1).limit(10)
+    rows = [row async for row in cursor]
+    if not rows:
+        return await callback_query.answer("Belum ada riwayat transaksi KCI.", show_alert=True)
+    lines = ["<b>📜 Riwayat KatsuCoinID (10 terbaru)</b>"]
+    for row in rows:
+        when = row.get("created_at")
+        if isinstance(when, datetime):
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            date_text = when.astimezone(JAKARTA).strftime("%d-%m-%Y %H:%M")
+        else:
+            date_text = "-"
+        direction = "Masuk" if row.get("to_id") == user_id else "Keluar"
+        lines.append(f"• {date_text} · {html.escape(str(row.get('type', 'transaction')))} · {direction} · <b>{_fmt(row.get('amount', 0))} KCI</b>")
+    await _edit_kci_message(callback_query.message, "\n".join(lines),
+        InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Kembali", callback_data="kci_panel")]]))
+    await callback_query.answer()
+
+
+@PY.BOT("referral|ref")
+@PY.PRIVATE
+async def kci_referral_command(client, message):
+    user_id = int(message.from_user.id)
+    await _ensure_wallet(user_id, message.from_user.first_name or "")
+    link = await _referral_link(user_id)
+    count = await REFERRALS.count_documents({"referrer_id": user_id})
+    if not link:
+        return await message.reply_text("Username bot belum tersedia.")
+    await message.reply_text("<b>🔗 Link Referral KatsuCoinID</b>\n"
+        f"<code>{link}</code>\nReferral berhasil: <b>{count}</b>\n"
+        f"Reward: <b>+{REFERRAL_REWARD} KCI</b> untuk setiap pengguna baru yang mendaftar lewat link kamu.")
 
 
 @PY.BOT("dailykci|claimkci")
@@ -281,6 +437,41 @@ async def kci_transfer(client, message: Message):
     if not notified:
         notice += "\n\n⚠️ Transfer tercatat, tetapi notifikasi pribadi gagal dikirim. Penerima perlu membuka bot dan menekan /start agar bot dapat mengirim pesan."
     await message.reply_text(notice)
+
+
+async def purchase_with_kci(user_id: int, tier: str = "premium", months: int = 1) -> str:
+    tier = str(tier).lower()
+    if tier not in {"premium", "ultra", "upgrade"}:
+        raise ValueError("Paket KCI tidak valid.")
+    months = int(months)
+    if not 1 <= months <= 12:
+        raise ValueError("Durasi pembelian harus 1–12 bulan.")
+    user_id = int(user_id)
+    premium_users = await get_list_from_vars(bot.me.id, "PREM_USERS") or []
+    ultra_users = await get_list_from_vars(bot.me.id, "ULTRA_PREM") or []
+    if tier in {"premium", "ultra"} and user_id in ultra_users:
+        raise ValueError("Akun kamu sudah Ultra Premium.")
+    if tier == "upgrade" and (user_id not in premium_users or user_id in ultra_users):
+        raise ValueError("Upgrade KCI hanya tersedia untuk pengguna Premium yang belum Ultra Premium.")
+    amount = PACKAGE_KCI[tier] * months
+    await _ensure_wallet(user_id)
+    async with _economy_lock:
+        await _charge(user_id, amount)
+        try:
+            expiry = await _apply_subscription(user_id, "ultra" if tier in {"ultra", "upgrade"} else "premium", months)
+        except Exception:
+            if not _is_kci_privileged(user_id):
+                await _credit(user_id, amount)
+                await _record("purchase_refund", amount, to_id=user_id, detail={"tier": tier, "months": months})
+            raise
+        await _record("package_purchase" if tier != "upgrade" else "package_upgrade",
+            amount, from_id=user_id, detail={"tier": tier, "months": months})
+    remaining = "∞" if _is_kci_privileged(user_id) else f"{_fmt(await _wallet_balance(user_id))} KCI"
+    return ("✅ <b>Pembelian berhasil menggunakan KCI!</b>\n"
+        f"Paket: <b>{PACKAGE_LABEL[tier]}</b>\nDurasi: <b>{months} bulan</b>\n"
+        f"Biaya: <b>{_fmt(amount)} KCI</b>\n"
+        f"Masa aktif sampai: <b>{expiry.strftime('%d-%m-%Y %H:%M WIB')}</b>\n"
+        f"Saldo tersisa: <b>{remaining}</b>")
 
 
 @PY.BOT("buykci|belikci")
