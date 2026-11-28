@@ -79,6 +79,9 @@ async def is_user_subscription_active(client, user_id: int) -> bool:
 async def _(client, message):
     user_id = message.from_user.id
     try:
+        payload = message.command[1] if getattr(message, "command", None) and len(message.command) > 1 else None
+        from PyroUbot.modules.katsucoin import register_start_and_referral
+        await register_start_and_referral(user_id, message.from_user.first_name or "", payload)
         ubot.set_language_cache(user_id, await get_lang(user_id, scope="user"), scope="user")
         # Animasi berlangsung pada satu pesan yang terus diedit, bukan mengirim
         # banyak pesan. Pesan ini dihapus sebelum menu /start yang sebenarnya dikirim.
