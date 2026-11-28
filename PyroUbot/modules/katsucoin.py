@@ -317,7 +317,7 @@ async def kci_history_panel_callback(client, callback_query):
     await callback_query.answer()
 
 
-@PY.BOT("referral|ref")
+@PY.BOT("referral")
 @PY.PRIVATE
 async def kci_referral_command(client, message):
     user_id = int(message.from_user.id)
