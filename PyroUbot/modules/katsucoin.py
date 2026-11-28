@@ -118,22 +118,16 @@ async def _apply_subscription(user_id: int, tier: str, months: int):
     return expiry
 
 
-async def _charge_and_record(user_id: int, amount: int, kind: str, detail: dict):
+async def _charge(user_id: int, amount: int):
     """Charge a finite wallet; privileged accounts spend from their unlimited role."""
-    privileged = _is_kci_privileged(user_id)
-    if not privileged:
-        result = await WALLETS.update_one(
-            {"_id": int(user_id), "balance": {"$gte": int(amount)}},
-            {"$inc": {"balance": -int(amount)}},
-        )
-        if result.modified_count != 1:
-            raise ValueError("Saldo KCI tidak mencukupi.")
-    try:
-        await _record(kind, amount, from_id=user_id, detail=detail)
-    except Exception:
-        if not privileged:
-            await WALLETS.update_one({"_id": int(user_id)}, {"$inc": {"balance": int(amount)}})
-        raise
+    if _is_kci_privileged(user_id):
+        return
+    result = await WALLETS.update_one(
+        {"_id": int(user_id), "balance": {"$gte": int(amount)}},
+        {"$inc": {"balance": -int(amount)}},
+    )
+    if result.modified_count != 1:
+        raise ValueError("Saldo KCI tidak mencukupi.")
 
 
 @PY.BOT("kci|walletkci")
@@ -220,6 +214,8 @@ async def kci_transfer(client, message: Message):
     async with _economy_lock:
         sender_privileged = _is_kci_privileged(sender_id)
         receiver_privileged = _is_kci_privileged(receiver_id)
+        if receiver_privileged:
+            return await message.reply_text("Penerima memiliki saldo KCI unlimited. Transfer ke wallet tersebut tidak diperlukan.")
         if not sender_privileged:
             result = await WALLETS.update_one(
                 {"_id": sender_id, "balance": {"$gte": amount}},
@@ -303,13 +299,15 @@ async def kci_buy_package(client, message: Message):
     await _ensure_wallet(user_id, message.from_user.first_name or "")
     async with _economy_lock:
         try:
-            await _charge_and_record(user_id, amount, "package_purchase", {"tier": tier, "months": months})
+            await _charge(user_id, amount)
             expiry = await _apply_subscription(user_id, tier, months)
+            await _record("package_purchase", amount, from_id=user_id, detail={"tier": tier, "months": months})
         except ValueError as error:
             return await message.reply_text(str(error))
         except Exception:
             if not _is_kci_privileged(user_id):
                 await _credit(user_id, amount)
+                await _record("purchase_refund", amount, to_id=user_id, detail={"tier": tier, "months": months})
             raise
 
     await message.reply_text(
@@ -344,13 +342,15 @@ async def kci_upgrade_package(client, message: Message):
     await _ensure_wallet(user_id, message.from_user.first_name or "")
     async with _economy_lock:
         try:
-            await _charge_and_record(user_id, amount, "package_upgrade", {"tier": "ultra", "months": months})
+            await _charge(user_id, amount)
             expiry = await _apply_subscription(user_id, "ultra", months)
+            await _record("package_upgrade", amount, from_id=user_id, detail={"tier": "ultra", "months": months})
         except ValueError as error:
             return await message.reply_text(str(error))
         except Exception:
             if not _is_kci_privileged(user_id):
                 await _credit(user_id, amount)
+                await _record("purchase_refund", amount, to_id=user_id, detail={"tier": "ultra", "months": months})
             raise
 
     await message.reply_text(
