@@ -130,6 +130,14 @@ Repository juga menyediakan modul dan konfigurasi untuk integrasi KatsuDroid den
 
 ---
 
+## KatsuCoinID (KCI)
+
+Katsu Userbot menyediakan wallet KCI internal untuk reward komunitas, transfer antar pengguna, dan pembayaran paket Premium/Ultra. Owner dan Developer yang terdaftar memiliki saldo unlimited. Pengguna dapat memakai `/kci`, `/dailykci`, `/tf <user_id> <jumlah>`, `/kcitx`, `/buykci`, dan `/upgradekci`. Owner/Developer juga dapat memberikan reward melalui `/kciaward`.
+
+**Catatan:** KCI pada tahap ini adalah kredit internal yang disimpan di MongoDB bot, bukan token blockchain atau saldo rupiah yang dapat dicairkan. Harga acuan Rp100 hanya digunakan untuk menghitung biaya paket internal. Saldo bot belum tersinkron otomatis dengan website KatsuCoinID di Katsuweb. Detail perintah, reward, biaya paket, notifikasi transfer, dan batasan teknis tersedia di [docs/KATSUCOINID.md](docs/KATSUCOINID.md).
+
+---
+
 ## Teknologi
 
 | Komponen | Kegunaan |
