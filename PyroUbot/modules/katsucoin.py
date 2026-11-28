@@ -315,15 +315,20 @@ async def kci_buy_package(client, message: Message):
     async with _economy_lock:
         try:
             await _charge(user_id, amount)
-            expiry = await _apply_subscription(user_id, tier, months)
-            await _record("package_purchase", amount, from_id=user_id, detail={"tier": tier, "months": months})
         except ValueError as error:
             return await message.reply_text(str(error))
+        try:
+            expiry = await _apply_subscription(user_id, tier, months)
         except Exception:
             if not _is_kci_privileged(user_id):
                 await _credit(user_id, amount)
                 await _record("purchase_refund", amount, to_id=user_id, detail={"tier": tier, "months": months})
             raise
+        try:
+            await _record("package_purchase", amount, from_id=user_id, detail={"tier": tier, "months": months})
+        except Exception as error:
+            # Do not refund after the package has already been activated.
+            print(f"[KATSUCOINID] Paket aktif tetapi ledger gagal dicatat untuk {user_id}: {error}")
 
     await message.reply_text(
         "✅ <b>Pembelian berhasil menggunakan KCI!</b>\n"
@@ -358,15 +363,20 @@ async def kci_upgrade_package(client, message: Message):
     async with _economy_lock:
         try:
             await _charge(user_id, amount)
-            expiry = await _apply_subscription(user_id, "ultra", months)
-            await _record("package_upgrade", amount, from_id=user_id, detail={"tier": "ultra", "months": months})
         except ValueError as error:
             return await message.reply_text(str(error))
+        try:
+            expiry = await _apply_subscription(user_id, "ultra", months)
         except Exception:
             if not _is_kci_privileged(user_id):
                 await _credit(user_id, amount)
                 await _record("purchase_refund", amount, to_id=user_id, detail={"tier": "ultra", "months": months})
             raise
+        try:
+            await _record("package_upgrade", amount, from_id=user_id, detail={"tier": "ultra", "months": months})
+        except Exception as error:
+            # Do not refund after the upgrade has already been activated.
+            print(f"[KATSUCOINID] Upgrade aktif tetapi ledger gagal dicatat untuk {user_id}: {error}")
 
     await message.reply_text(
         "🚀 <b>Upgrade ke Ultra Premium berhasil!</b>\n"
