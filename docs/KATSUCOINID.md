@@ -28,6 +28,7 @@ Owner yang tercantum dalam konfigurasi owner dinamis dan Developer yang ID-nya t
 
 - Bonus wallet baru: 5 KCI sekali saat pengguna pertama kali menjalankan `/kci`.
 - Reward harian: 2 KCI sekali per hari kalender Asia/Jakarta melalui `/dailykci`.
+- Referral: 10 KCI untuk pemilik link ketika pengguna baru pertama kali memulai bot melalui deep link referral; satu user hanya bisa dirujuk sekali dan self-referral ditolak.
 - Owner/Developer tidak memerlukan klaim reward karena saldo mereka unlimited.
 - Reward admin dapat diberikan melalui `/kciaward` dan wajib menyertakan alasan jika ingin jejak audit yang jelas.
 
@@ -67,3 +68,11 @@ Saldo finite disimpan sebagai integer KCI. Owner/Developer dikenali melalui `is_
 Saldo bot pada implementasi ini berada di database MongoDB Katsu Userbot. Saldo tersebut **belum otomatis tersinkron dengan dashboard KatsuCoinID di Katsuweb**, Supabase, atau blockchain. Sinkronisasi lintas platform harus dibuat sebagai API terautentikasi dengan ledger bersama dan idempotency key; jangan menyalin saldo melalui endpoint publik atau mempercayai angka dari frontend.
 
 Sebelum perdagangan, penarikan rupiah, atau peluncuran token blockchain, lakukan kajian kepatuhan dan gunakan infrastruktur yang sesuai peraturan. Jangan mengiklankan saldo internal ini sebagai aset yang dapat dicairkan atau menjanjikan keuntungan.
+
+
+## Referral dan antarmuka bot
+
+- Pesan `/start` menampilkan nilai acuan KCI, harga paket, bonus awal, daily reward, dan referral.
+- Tombol KatsuCoinID pada menu `/start` membuka panel saldo, daily reward, referral, dan riwayat.
+- Link referral menggunakan Telegram deep-link `?start=ref_<user_id>`. Bonus referral 10 KCI hanya diberikan ketika wallet pengguna baru pertama kali dibuat lewat `/start`; setiap pengguna hanya dapat dihitung satu kali dan referral diri sendiri ditolak.
+- Setelah konfirmasi durasi pembelian, pengguna dapat memilih pembayaran KCI atau pembayaran biasa. Harga Userbot/Premium tunai ditetapkan Rp15.000 per bulan, setara 150 KCI.
